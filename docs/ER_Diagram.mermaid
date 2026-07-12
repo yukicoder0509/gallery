@@ -1,0 +1,42 @@
+erDiagram
+  folders {
+    serial id PK
+    text name
+    int parent_id FK
+  }
+  artworks {
+    serial id PK
+    text title
+    text description
+    int folder_id FK
+    text source_url
+    text source_type
+    timestamptz created_at
+    timestamptz imported_at
+    jsonb metadata
+  }
+  images {
+    serial id PK
+    int artwork_id FK
+    int page_index
+    bytea data
+    bytea thumbnail
+    text mime_type
+    int width
+    int height
+    bigint file_size
+  }
+  tags {
+    serial id PK
+    text name
+    text namespace
+  }
+  artwork_tags {
+    int artwork_id FK
+    int tag_id FK
+  }
+  folders ||--o{ folders : "parent"
+  folders ||--o{ artworks : "contains"
+  artworks ||--|{ images : "has pages"
+  artworks ||--o{ artwork_tags : "tagged via"
+  tags ||--o{ artwork_tags : "applied via"

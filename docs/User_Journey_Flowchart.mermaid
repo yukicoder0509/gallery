@@ -1,0 +1,50 @@
+flowchart TD
+    Start(["Home — Gallery Grid"])
+    D1{"What do you want to do?"}
+    Start --> D1
+
+    %% Upload path
+    D1 -->|Upload| A1["Go to Upload page"]
+    A1 --> B1{"Single image or multi-page?"}
+    B1 -->|Single| C1a["Select 1 file"]
+    B1 -->|Multiple| C1b["Select multiple files"]
+    C1a --> D1b["Add title + optional description / source / folder"]
+    C1b --> D1b
+    D1b --> E1["Save — thumbnail generated"]
+
+    %% Browse path
+    D1 -->|Browse| A2["Scroll gallery grid"]
+    A2 --> B2["Open an artwork card"]
+
+    %% Organize path
+    D1 -->|Organize| A3["Open folder tree"]
+    A3 --> B3{"New folder or open existing?"}
+    B3 -->|New| C3a["Create folder"]
+    B3 -->|Existing| C3b["Open existing folder"]
+    C3a --> D3b["Folder view — artworks & subfolders inside"]
+    C3b --> D3b
+    D3b -->|Open an artwork| E3["Open an artwork"]
+    D3b -->|Open a subfolder| D3b
+
+    E1 --> DET["Artwork Detail Page"]
+    B2 --> DET
+    E3 --> DET
+
+    DET --> D2{"What next?"}
+    D2 -->|View| O1(["View image / pages"])
+    D2 -->|Source| O2(["Open source link ↗"])
+    D2 -->|Move| O3["Move to another folder"]
+    D2 -->|Delete| O4["Delete artwork (confirm)"]
+
+    O3 --> End(["Back to Gallery Grid"])
+    O4 --> End
+
+    classDef decision fill:#e6e9ff,stroke:#6366f1,color:#18181b;
+    classDef terminal fill:#eeeef1,stroke:#9b9ba4,color:#18181b;
+    classDef external fill:#eeeef1,stroke:#9b9ba4,stroke-dasharray: 5 4,color:#18181b;
+    classDef hub fill:#e4e4ff,stroke:#6366f1,stroke-width:2px,color:#18181b;
+
+    class D1,B1,B3,D2 decision
+    class Start,O1,End terminal
+    class O2 external
+    class DET hub
