@@ -17,17 +17,23 @@ my-gallery/
 │   └── FolderTree.tsx
 │
 ├── lib/                        # backend logic lives here
-│   ├── db.ts                   # db connection (one instance)
+│   ├── db.ts                   # Drizzle client (one instance)
+│   ├── schema.ts                # Drizzle table definitions
+│   ├── migrate.ts               # applies pending drizzle/ migrations (npm run db:migrate)
 │   ├── artworks.ts             # artwork queries
 │   ├── images.ts               # image queries + Sharp processing
+│   ├── folders.ts               # folder queries (listing, breadcrumb, nesting)
 │   └── tags.ts                 # tag queries
 │
 ├── actions/                    # server actions
 │   ├── artwork.ts
 │   └── upload.ts
 │
-└── migrations/                 # your raw SQL files
-    ├── 001_init.sql
-    ├── 002_add_namespace_to_tags.sql
-    └── 003_add_file_size.sql
+├── drizzle.config.ts            # drizzle-kit config (schema path, output dir)
+├── drizzle/                     # generated migrations (source of truth for the live schema)
+│   ├── 0000_vengeful_joystick.sql
+│   └── meta/
+│
+└── migrations/                  # original hand-written seed schema (reference only,
+    └── 001_init.sql              # superseded by drizzle/ for actually applying migrations)
 ```

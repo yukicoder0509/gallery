@@ -111,7 +111,7 @@ No schema changes should be required for the v1 scope above.
 
 Resolved ahead of implementation:
 
-- **Data layer:** Drizzle ORM + Drizzle Kit. Drizzle Kit generates and applies migrations from the schema, replacing the need for a separate migration runner; `migrations/001_init.sql` will be the seed schema Drizzle's schema definitions are written to match.
+- **Data layer:** Drizzle ORM + Drizzle Kit. Schema lives in `lib/schema.ts`; `drizzle-kit generate` writes migration SQL to `drizzle/`; `npm run db:migrate` applies pending ones via Drizzle's programmatic migrator (`lib/migrate.ts`). `migrations/001_init.sql` is kept as the original reference schema Drizzle's tables were written to match, but is no longer applied directly.
 - **Uploads:** handled via Next.js Server Actions (`actions/upload.ts`), not a separate REST API route. The upload form posts `FormData` directly to a server action.
 - **File size limit:** no hard cap in v1 — only MIME type is validated. Revisit if storage growth becomes a problem (BYTEA-in-Postgres has no built-in limit, but backup size and query performance should be watched as the library grows).
 - **Supported formats:** JPEG, PNG, WebP, GIF (`image/jpeg`, `image/png`, `image/webp`, `image/gif`). Anything else is rejected client- and server-side with a readable error.

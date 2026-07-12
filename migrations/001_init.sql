@@ -1,3 +1,8 @@
+-- Reference only. The live schema is defined in lib/schema.ts (Drizzle) and
+-- applied via drizzle/*.sql + `npm run db:migrate` — not this file directly.
+-- Kept here as the original hand-written seed schema Drizzle's tables were
+-- written to match.
+
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS folders (

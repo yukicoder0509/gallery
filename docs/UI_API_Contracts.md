@@ -2,7 +2,7 @@
 
 Signatures only, no implementation. Companion to the wireframes; scope matches `docs/PRD.md` v1.
 
-Note: the file structure doc lists `lib/artworks.ts`, `lib/images.ts`, `lib/tags.ts` but no folder query module — adding `lib/folders.ts` below since folder browsing/nesting needs its own queries.
+Note: `lib/folders.ts` (folder browsing/nesting queries) has since been added to `docs/File_Structure.md`.
 
 ## lib/artworks.ts
 
@@ -32,7 +32,7 @@ generateThumbnail(data: Buffer, mimeType: string): Promise<Buffer>
 getImage(id: string, variant: "full" | "thumb"): Promise<{ data: Buffer; mimeType: string } | null>
 ```
 
-## lib/folders.ts (new — not in original file structure doc)
+## lib/folders.ts
 
 ```ts
 listFolderContents(folderId: string | null): Promise<{ folder: Folder | null; subfolders: Folder[]; artworks: ArtworkCard[] }>
