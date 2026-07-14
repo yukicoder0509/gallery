@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Gallery — mobile-first wireframes</title>
+<title>Gallery — mobile-first wireframes (v1.0 + v1.1)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
 <style>
   :root {
@@ -46,7 +46,7 @@
 <div class="page">
 <h1>Gallery — mobile-first wireframes (375px, with desktop adaptation notes)</h1>
 
-<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Mobile-first wireframes for the gallery grid, artwork detail, upload, and folder view screens, with notes on desktop adaptation</h2>
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Mobile-first wireframes for the gallery grid, artwork detail (horizontal and vertical reading modes, ancestor path popover), upload with a full-path folder combobox, and folder view screens, with notes on desktop adaptation</h2>
 <style>
 .tray{background:var(--surface-1);border-radius:12px;padding:1.25rem;display:flex;justify-content:center;margin-bottom:1.25rem;}
 .phone{width:300px;border:0.5px solid var(--border);border-radius:20px;overflow:hidden;background:var(--surface-2);position:relative;}
@@ -87,12 +87,20 @@
 <div class="phone">
   <div class="bar">/artworks/[id] — 375px</div>
   <div class="pad">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
       <button aria-label="Back" style="padding:4px;"><i class="ti ti-arrow-left" style="font-size:16px;" aria-hidden="true"></i></button>
-      <span style="font-size:11px;color:var(--text-secondary);">Sketches</span>
-      <button aria-label="More actions" style="padding:4px;"><i class="ti ti-dots" style="font-size:16px;" aria-hidden="true"></i></button>
+      <span style="font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:2px;">Sketches<i class="ti ti-chevron-down" style="font-size:12px;" aria-hidden="true"></i></span>
+      <span style="display:flex;gap:2px;">
+        <button aria-label="Switch to vertical mode" style="padding:4px;"><i class="ti ti-arrows-horizontal" style="font-size:16px;" aria-hidden="true"></i></button>
+        <button aria-label="More actions" style="padding:4px;"><i class="ti ti-dots" style="font-size:16px;" aria-hidden="true"></i></button>
+      </span>
     </div>
-    <div class="ph" style="height:170px;margin-bottom:8px;"><i class="ti ti-photo" style="font-size:18px;" aria-hidden="true"></i>Image — page 1 of 3</div>
+    <div class="ph" style="height:170px;margin-bottom:2px;"><i class="ti ti-photo" style="font-size:18px;" aria-hidden="true"></i>Image — page 1 of 3</div>
+    <div style="display:flex;font-size:8px;color:var(--text-muted);margin-bottom:8px;">
+      <div style="flex:1;border-right:1px dashed var(--border-strong);text-align:center;padding:2px 0;">&lsaquo; prev</div>
+      <div style="flex:1;border-right:1px dashed var(--border-strong);text-align:center;padding:2px 0;">toggle chrome</div>
+      <div style="flex:1;text-align:center;padding:2px 0;">next &rsaquo;</div>
+    </div>
     <div style="display:flex;justify-content:center;gap:5px;margin-bottom:10px;">
       <span style="width:6px;height:6px;border-radius:50%;background:var(--fill-accent);display:inline-block;"></span>
       <span style="width:6px;height:6px;border-radius:50%;background:var(--border-strong);display:inline-block;"></span>
@@ -105,8 +113,50 @@
   </div>
 </div>
 </div>
-<div class="note" style="text-align:center;">Full-width image with swipeable page dots; move/delete tucked into the overflow menu so the image stays the focus.</div>
-<div class="dnote" style="text-align:center;">Desktop: two-column layout — image left, metadata + move/delete buttons visible inline on the right.</div>
+<div class="note" style="text-align:center;">Horizontal mode (default shown): dashed strip is an annotation, not visible UI — it marks the three invisible tap zones over the image. Swipe follows the finger 1:1 with a rubber-band bounce at the first/last page; pinch-to-zoom overrides drag-to-pan while zoomed in. Folder label is tappable (chevron) to reveal the full ancestor path — see below. Move/delete stay in the overflow menu.</div>
+<div class="dnote" style="text-align:center;">Desktop: two-column layout — image left, metadata + move/delete buttons visible inline on the right; no drag/swipe, just click the left/right thirds plus arrow keys.</div>
+
+<div class="tray" style="margin-top:1.5rem;">
+<div class="phone">
+  <div class="bar">/artworks/[id] — vertical mode</div>
+  <div class="pad">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+      <button aria-label="Back" style="padding:4px;"><i class="ti ti-arrow-left" style="font-size:16px;" aria-hidden="true"></i></button>
+      <span style="font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:2px;">Sketches<i class="ti ti-chevron-down" style="font-size:12px;" aria-hidden="true"></i></span>
+      <span style="display:flex;gap:2px;">
+        <button aria-label="Switch to horizontal mode" style="padding:4px;"><i class="ti ti-arrows-vertical" style="font-size:16px;" aria-hidden="true"></i></button>
+        <button aria-label="More actions" style="padding:4px;"><i class="ti ti-dots" style="font-size:16px;" aria-hidden="true"></i></button>
+      </span>
+    </div>
+    <div class="ph" style="height:96px;margin-bottom:6px;"><i class="ti ti-photo" style="font-size:16px;" aria-hidden="true"></i>Page 1</div>
+    <div class="ph" style="height:96px;margin-bottom:6px;"><i class="ti ti-photo" style="font-size:16px;" aria-hidden="true"></i>Page 2</div>
+    <div class="ph" style="height:96px;"><i class="ti ti-refresh" style="font-size:16px;" aria-hidden="true"></i>Page 3 — loading&hellip;</div>
+  </div>
+</div>
+</div>
+<div class="note" style="text-align:center;">Same toggle, opposite icon state. Pages stack top to bottom; each image lazy-loads as it nears the viewport, with a placeholder sized from the stored width/height to avoid layout shift.</div>
+
+<div class="tray" style="margin-top:1.5rem;">
+<div class="phone">
+  <div class="bar">Tapping the folder label — ancestor path</div>
+  <div class="pad" style="min-height:260px;">
+    <div style="filter:blur(1.5px);opacity:0.5;">
+      <div style="height:11px;width:50%;background:var(--surface-1);border-radius:3px;margin-bottom:6px;"></div>
+      <div class="ph" style="height:120px;"><i class="ti ti-photo" style="font-size:18px;" aria-hidden="true"></i></div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,0.35);top:0;display:flex;align-items:flex-end;">
+      <div style="background:var(--surface-2);border-radius:14px 14px 0 0;padding:0.9rem;width:100%;">
+        <div style="width:32px;height:3px;background:var(--border-strong);border-radius:2px;margin:0 auto 10px;"></div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:8px;">Location</div>
+        <div style="padding:8px 0;border-bottom:0.5px solid var(--border);font-size:12px;color:var(--text-accent);">Root</div>
+        <div style="padding:8px 0;border-bottom:0.5px solid var(--border);font-size:12px;color:var(--text-accent);">Comics</div>
+        <div style="padding:8px 0;font-size:12px;font-weight:500;">Sketches (current)</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="note" style="text-align:center;">Each ancestor is a tappable link to that folder's view; the current folder is bold and not a link. Artworks with no folder show "Unfiled" instead of opening this sheet.</div>
 
 <div class="tray" style="margin-top:1.5rem;">
 <div class="phone">
@@ -117,14 +167,17 @@
     <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Title (required)</div>
     <input placeholder="Untitled sketch" style="width:100%;margin-bottom:8px;" />
     <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Folder</div>
-    <select style="width:100%;margin-bottom:8px;"><option>Unfiled</option></select>
+    <button style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:400;">
+      <span style="color:var(--text-muted);">&hellip;/</span>&nbsp;Sketches / Character studies
+      <i class="ti ti-chevron-down" style="font-size:14px;" aria-hidden="true"></i>
+    </button>
     <div style="border-top:0.5px solid var(--border);padding-top:8px;margin-top:4px;">
       <button style="width:100%;">Save artwork</button>
     </div>
   </div>
 </div>
 </div>
-<div class="note" style="text-align:center;">Single-column form, native photo picker for multi-select, save button pinned to the bottom of the sheet.</div>
+<div class="note" style="text-align:center;">Single-column form, native photo picker for multi-select, save button pinned to the bottom of the sheet. Folder field is a custom combobox (not a native select) showing each option's full path; long paths truncate from the front so the folder's own name stays visible.</div>
 <div class="dnote" style="text-align:center;">Desktop: two-column layout — dropzone/preview left, form fields right; save button sits inline, not pinned.</div>
 
 <div class="tray" style="margin-top:1.5rem;">
