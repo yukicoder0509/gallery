@@ -1,6 +1,6 @@
 # Function contracts — pre-implementation reference
 
-Signatures only, no implementation. Companion to the wireframes; scope matches `docs/PRD.md` v1.
+Signatures only, no implementation. Companion to the wireframes; scope matches `docs/PRD_v1.0_Upload_Browse_Folders.md`.
 
 Note: `lib/folders.ts` (folder browsing/nesting queries) has since been added to `docs/File_Structure.md`.
 

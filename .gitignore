@@ -38,6 +38,9 @@ yarn-error.log*
 _tmp_*
 .gitignore.append_check
 
+# local tool settings
+.claude/
+
 # vercel
 .vercel
 

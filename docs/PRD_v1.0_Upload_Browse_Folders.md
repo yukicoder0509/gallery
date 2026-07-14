@@ -1,5 +1,7 @@
 # Gallery — Product Requirements Document
 
+**Version 1.0 — Upload, browse, folders (MVP).** See `PRD_v1.1_Reading_Modes_Path_Display.md` for the next version (artwork reading modes and folder path display), which builds on this one.
+
 ## 1. Overview
 
 A self-hosted image gallery for archiving artwork saved from other sites (Pixiv, Twitter/X, ArtStation, etc.). Single user, no accounts or auth. Built on Next.js with Postgres storage (images as BYTEA) and a folder/tag data model already defined in `migrations/001_init.sql`.
