@@ -19,6 +19,12 @@ export const metadata: Metadata = {
   description: "Self-hosted artwork archive",
 };
 
+// Every page reads live data from Postgres (folder tree in the layout,
+// artwork/folder contents below it) — nothing here is ever static, and
+// attempting to prerender would require a database connection at build
+// time, which isn't available in CI/Docker builds.
+export const dynamic = "force-dynamic";
+
 export default async function RootLayout({
   children,
 }: Readonly<{
