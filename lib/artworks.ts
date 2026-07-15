@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, lt, or } from "drizzle-orm";
 import { db } from "./db";
-import { artworks, folders, images } from "./schema";
+import { artworks, folders, images, type Tag } from "./schema";
+import { getArtworkTags } from "./tags";
 
 export type ArtworkCard = {
   id: string;
@@ -28,6 +29,7 @@ export type ArtworkDetail = {
     width: number | null;
     height: number | null;
   }[];
+  tags: Tag[];
 };
 
 const DEFAULT_LIMIT = 30;
@@ -129,7 +131,9 @@ export async function getArtworkById(id: string): Promise<ArtworkDetail | null> 
     .where(eq(images.artworkId, id))
     .orderBy(asc(images.pageIndex));
 
-  return { ...artwork, images: artworkImages };
+  const artworkTagList = await getArtworkTags(id);
+
+  return { ...artwork, images: artworkImages, tags: artworkTagList };
 }
 
 export async function createArtwork(input: {
@@ -158,6 +162,26 @@ export async function updateArtworkFolder(
   folderId: string | null,
 ): Promise<void> {
   await db.update(artworks).set({ folderId }).where(eq(artworks.id, id));
+}
+
+export async function updateArtworkMetadata(
+  id: string,
+  input: {
+    title: string;
+    description?: string;
+    sourceUrl?: string;
+    sourceType?: string;
+  },
+): Promise<void> {
+  await db
+    .update(artworks)
+    .set({
+      title: input.title,
+      description: input.description ?? null,
+      sourceUrl: input.sourceUrl ?? null,
+      sourceType: input.sourceType ?? null,
+    })
+    .where(eq(artworks.id, id));
 }
 
 export async function deleteArtwork(id: string): Promise<void> {

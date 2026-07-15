@@ -10,7 +10,9 @@ import {
   createFolderAction,
   deleteFolderAction,
   renameFolderAction,
+  setFolderHiddenAction,
 } from "@/actions/artwork";
+import { useShowHiddenFolders } from "@/lib/showHiddenFolders";
 
 export default function FolderView({
   folder,
@@ -26,6 +28,11 @@ export default function FolderView({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showHidden] = useShowHiddenFolders();
+
+  const visibleSubfolders = showHidden
+    ? subfolders
+    : subfolders.filter((s) => !s.hidden);
 
   async function handleNewSubfolder() {
     const name = prompt("New folder name");
@@ -42,6 +49,14 @@ export default function FolderView({
     if (!name?.trim() || name === folder.name) return;
     setBusy(true);
     await renameFolderAction(folder.id, name.trim());
+    setBusy(false);
+    setMenuOpen(false);
+    router.refresh();
+  }
+
+  async function handleToggleHidden() {
+    setBusy(true);
+    await setFolderHiddenAction(folder.id, !folder.hidden);
     setBusy(false);
     setMenuOpen(false);
     router.refresh();
@@ -110,6 +125,12 @@ export default function FolderView({
               <MenuButton onClick={handleRename} disabled={busy}>
                 Rename
               </MenuButton>
+              <MenuButton onClick={handleToggleHidden} disabled={busy}>
+                <span className="flex items-center gap-2">
+                  {folder.hidden ? <EyeOffIcon /> : <EyeIcon />}
+                  {folder.hidden ? "Unhide folder" : "Hide folder"}
+                </span>
+              </MenuButton>
               <MenuButton onClick={handleDelete} disabled={busy} danger>
                 Delete folder
               </MenuButton>
@@ -134,6 +155,14 @@ export default function FolderView({
             Rename
           </button>
           <button
+            onClick={handleToggleHidden}
+            disabled={busy}
+            className="flex items-center gap-1.5 rounded border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            {folder.hidden ? <EyeOffIcon /> : <EyeIcon />}
+            {folder.hidden ? "Unhide" : "Hide"}
+          </button>
+          <button
             onClick={handleDelete}
             disabled={busy}
             className="rounded border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
@@ -143,21 +172,25 @@ export default function FolderView({
         </div>
       </div>
 
-      {subfolders.length > 0 && (
+      {visibleSubfolders.length > 0 && (
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-          {subfolders.map((sub) => (
+          {visibleSubfolders.map((sub) => (
             <Link
               key={sub.id}
               href={`/folders/${sub.id}`}
-              className="flex shrink-0 items-center gap-1.5 rounded bg-blue-50 px-2.5 py-1 text-xs text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+              className={`flex shrink-0 items-center gap-1.5 rounded px-2.5 py-1 text-xs ${
+                sub.hidden
+                  ? "border border-dashed border-zinc-300 text-zinc-400 dark:border-zinc-700 dark:text-zinc-500"
+                  : "bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+              }`}
             >
-              📁 {sub.name}
+              {sub.hidden ? "🙈" : "📁"} {sub.name}
             </Link>
           ))}
         </div>
       )}
 
-      {artworks.length === 0 && subfolders.length === 0 ? (
+      {artworks.length === 0 && visibleSubfolders.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <p className="text-zinc-500 dark:text-zinc-400">
             This folder is empty.
@@ -177,6 +210,49 @@ export default function FolderView({
         </div>
       )}
     </div>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      className="shrink-0"
+    >
+      <path
+        d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      className="shrink-0"
+    >
+      <path
+        d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="3" />
+      <line x1="3" y1="3" x2="21" y2="21" strokeLinecap="round" />
+    </svg>
   );
 }
 

@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "./db";
 import { artworks, folders, images, type Folder } from "./schema";
 import type { ArtworkCard } from "./artworks";
+import { computeHiddenFolderIds } from "./folderVisibility";
 
 export async function listFolderContents(folderId: string | null): Promise<{
   folder: Folder | null;
@@ -64,11 +65,13 @@ export type FolderWithPath = {
   name: string;
   parentId: string | null;
   pathSegments: string[];
+  hidden: boolean;
 };
 
 export async function listFoldersWithPaths(): Promise<FolderWithPath[]> {
   const all = await listAllFolders();
   const byId = new Map(all.map((f) => [f.id, f]));
+  const hiddenIds = computeHiddenFolderIds(all);
 
   function pathSegments(folder: Folder): string[] {
     const segments: string[] = [];
@@ -85,6 +88,7 @@ export async function listFoldersWithPaths(): Promise<FolderWithPath[]> {
     name: f.name,
     parentId: f.parentId,
     pathSegments: pathSegments(f),
+    hidden: hiddenIds.has(f.id),
   }));
 }
 
@@ -122,4 +126,8 @@ export async function renameFolder(id: string, name: string): Promise<void> {
 
 export async function deleteFolder(id: string): Promise<void> {
   await db.delete(folders).where(eq(folders.id, id));
+}
+
+export async function setFolderHidden(id: string, hidden: boolean): Promise<void> {
+  await db.update(folders).set({ hidden }).where(eq(folders.id, id));
 }

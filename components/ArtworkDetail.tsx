@@ -2,24 +2,32 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { ArtworkDetail as ArtworkDetailData } from "@/lib/artworks";
 import type { Folder } from "@/lib/schema";
 import type { FolderWithPath } from "@/lib/folders";
 import { useReadingMode, type ReadingMode } from "@/lib/readingMode";
-import { deleteArtworkAction, moveArtworkAction } from "@/actions/artwork";
+import {
+  deleteArtworkAction,
+  moveArtworkAction,
+  setArtworkTagsAction,
+} from "@/actions/artwork";
 import FolderCombobox from "@/components/FolderCombobox";
 import AncestorPopover from "@/components/AncestorPopover";
 import HorizontalReader from "@/components/reader/HorizontalReader";
 import VerticalReader from "@/components/reader/VerticalReader";
+import TagList from "@/components/TagList";
 
 export default function ArtworkDetail({
   artwork,
   folders,
   folderPath,
+  tagSuggestions,
 }: {
   artwork: ArtworkDetailData;
   folders: FolderWithPath[];
   folderPath: Folder[];
+  tagSuggestions: string[];
 }) {
   const router = useRouter();
   const [page, setPage] = useState(0);
@@ -27,6 +35,7 @@ export default function ArtworkDetail({
   const [ancestorOpen, setAncestorOpen] = useState(false);
   const [moving, setMoving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [savingTags, setSavingTags] = useState(false);
   const [readingMode, setReadingMode] = useReadingMode();
   const [chromeVisible, setChromeVisible] = useState(true);
 
@@ -39,6 +48,13 @@ export default function ArtworkDetail({
     await moveArtworkAction(artwork.id, folderId);
     setMoving(false);
     setMenuOpen(false);
+    router.refresh();
+  }
+
+  async function handleTagsChange(tags: string[]) {
+    setSavingTags(true);
+    await setArtworkTagsAction(artwork.id, tags);
+    setSavingTags(false);
     router.refresh();
   }
 
@@ -89,12 +105,17 @@ export default function ArtworkDetail({
               </button>
               {menuOpen && (
                 <ActionsMenu
+                  artworkId={artwork.id}
                   folders={folders}
                   currentFolderId={artwork.folderId}
                   onMove={handleMove}
                   onDelete={handleDelete}
                   moving={moving}
                   deleting={deleting}
+                  tags={artwork.tags.map((t) => t.name)}
+                  tagSuggestions={tagSuggestions}
+                  onTagsChange={handleTagsChange}
+                  savingTags={savingTags}
                 />
               )}
             </div>
@@ -153,6 +174,19 @@ export default function ArtworkDetail({
               </p>
             )}
 
+            {artwork.tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {artwork.tags.map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                  >
+                    {tag.name}
+                  </span>
+                ))}
+              </div>
+            )}
+
             {artwork.sourceUrl && (
               <a
                 href={artwork.sourceUrl}
@@ -176,6 +210,23 @@ export default function ArtworkDetail({
             onChange={handleMove}
             disabled={moving}
           />
+
+          <p className="mb-2 mt-4 text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            Tags
+          </p>
+          <TagList
+            tags={artwork.tags.map((t) => t.name)}
+            onChange={handleTagsChange}
+            suggestions={tagSuggestions}
+            disabled={savingTags}
+          />
+
+          <Link
+            href={`/artworks/${artwork.id}/edit`}
+            className="mt-4 block w-full rounded border border-zinc-300 px-4 py-2 text-center text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            Edit details
+          </Link>
 
           <button
             onClick={handleDelete}
@@ -214,19 +265,29 @@ function ReadingModeToggle({
 }
 
 function ActionsMenu({
+  artworkId,
   folders,
   currentFolderId,
   onMove,
   onDelete,
   moving,
   deleting,
+  tags,
+  tagSuggestions,
+  onTagsChange,
+  savingTags,
 }: {
+  artworkId: string;
   folders: FolderWithPath[];
   currentFolderId: string | null;
   onMove: (folderId: string | null) => void;
   onDelete: () => void;
   moving: boolean;
   deleting: boolean;
+  tags: string[];
+  tagSuggestions: string[];
+  onTagsChange: (tags: string[]) => void;
+  savingTags: boolean;
 }) {
   return (
     <div className="absolute right-0 z-10 mt-1 w-56 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
@@ -239,6 +300,21 @@ function ActionsMenu({
         onChange={onMove}
         disabled={moving}
       />
+      <p className="mb-1.5 mt-3 text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+        Tags
+      </p>
+      <TagList
+        tags={tags}
+        onChange={onTagsChange}
+        suggestions={tagSuggestions}
+        disabled={savingTags}
+      />
+      <Link
+        href={`/artworks/${artworkId}/edit`}
+        className="mt-3 block w-full rounded border border-zinc-300 px-3 py-1.5 text-center text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      >
+        Edit details
+      </Link>
       <button
         onClick={onDelete}
         disabled={deleting}

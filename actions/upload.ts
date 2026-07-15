@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { revalidatePath } from "next/cache";
 import { createArtwork } from "@/lib/artworks";
 import { insertImage } from "@/lib/images";
+import { setArtworkTags } from "@/lib/tags";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -21,6 +22,7 @@ export async function uploadArtwork(
   const sourceUrl = formData.get("sourceUrl");
   const sourceType = formData.get("sourceType");
   const folderId = formData.get("folderId");
+  const tagNames = formData.getAll("tags").filter((v): v is string => typeof v === "string");
 
   if (typeof title !== "string" || title.trim().length === 0) {
     return { error: "Title is required." };
@@ -58,6 +60,10 @@ export async function uploadArtwork(
       height: metadata.height ?? 0,
       fileSize: data.byteLength,
     });
+  }
+
+  if (tagNames.length > 0) {
+    await setArtworkTags(artworkId, tagNames);
   }
 
   revalidatePath("/");

@@ -7,6 +7,7 @@ import {
   jsonb,
   integer,
   bigint,
+  boolean,
   serial,
   primaryKey,
   customType,
@@ -28,6 +29,7 @@ export const folders = pgTable("folders", {
     (): AnyPgColumn => folders.id,
     { onDelete: "cascade" },
   ),
+  hidden: boolean("hidden").notNull().default(false),
 });
 
 export const artworks = pgTable("artworks", {
@@ -61,7 +63,7 @@ export const images = pgTable("images", {
 export const tags = pgTable("tags", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull().unique(),
-  namespace: varchar("namespace", { length: 255 }).notNull(),
+  namespace: varchar("namespace", { length: 255 }).notNull().default("general"),
 });
 
 export const artworkTags = pgTable(

@@ -41,9 +41,11 @@ export default function FolderCombobox({
   const options: Option[] = useMemo(
     () => [
       { id: null, segments: [UNFILED_LABEL] },
-      ...folders.map((f) => ({ id: f.id, segments: f.pathSegments })),
+      ...folders
+        .filter((f) => !f.hidden || f.id === value)
+        .map((f) => ({ id: f.id, segments: f.pathSegments })),
     ],
-    [folders],
+    [folders, value],
   );
 
   const filteredOptions = useMemo(() => {

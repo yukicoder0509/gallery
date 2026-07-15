@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getArtworkById } from "@/lib/artworks";
 import { getFolderPath, listFoldersWithPaths } from "@/lib/folders";
+import { listTags } from "@/lib/tags";
 import ArtworkDetail from "@/components/ArtworkDetail";
 
 export default async function ArtworkDetailPage({
@@ -14,6 +15,14 @@ export default async function ArtworkDetailPage({
 
   const folders = await listFoldersWithPaths();
   const folderPath = artwork.folderId ? await getFolderPath(artwork.folderId) : [];
+  const tags = await listTags();
 
-  return <ArtworkDetail artwork={artwork} folders={folders} folderPath={folderPath} />;
+  return (
+    <ArtworkDetail
+      artwork={artwork}
+      folders={folders}
+      folderPath={folderPath}
+      tagSuggestions={tags.map((t) => t.name)}
+    />
+  );
 }

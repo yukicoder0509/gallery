@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { Folder } from "@/lib/schema";
 import { createFolderAction } from "@/actions/artwork";
+import { computeHiddenFolderIds } from "@/lib/folderVisibility";
+import { useShowHiddenFolders } from "@/lib/showHiddenFolders";
 import FolderTree from "./FolderTree";
 
 export default function AppShell({
@@ -18,6 +20,13 @@ export default function AppShell({
   const router = useRouter();
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const [showHidden, setShowHidden] = useShowHiddenFolders();
+
+  const visibleFolders = useMemo(() => {
+    if (showHidden) return folders;
+    const hiddenIds = computeHiddenFolderIds(folders);
+    return folders.filter((f) => !hiddenIds.has(f.id));
+  }, [folders, showHidden]);
 
   async function handleNewFolder() {
     const name = prompt("New folder name");
@@ -50,7 +59,8 @@ export default function AppShell({
             </Link>
           </div>
         </div>
-        <FolderTree folders={folders} />
+        <ShowHiddenToggle checked={showHidden} onChange={setShowHidden} />
+        <FolderTree folders={visibleFolders} />
       </aside>
 
       {/* Mobile drawer */}
@@ -82,7 +92,8 @@ export default function AppShell({
                 </button>
               </div>
             </div>
-            <FolderTree folders={folders} onNavigate={() => setDrawerOpen(false)} />
+            <ShowHiddenToggle checked={showHidden} onChange={setShowHidden} />
+            <FolderTree folders={visibleFolders} onNavigate={() => setDrawerOpen(false)} />
           </div>
         </div>
       )}
@@ -121,6 +132,37 @@ export default function AppShell({
         </main>
       </div>
     </div>
+  );
+}
+
+function ShowHiddenToggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="mb-3 flex w-full items-center justify-between rounded bg-zinc-100 px-2.5 py-1.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+    >
+      <span>Show hidden folders</span>
+      <span
+        className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${
+          checked ? "bg-blue-600" : "bg-zinc-300 dark:bg-zinc-600"
+        }`}
+      >
+        <span
+          className={`absolute left-0.5 top-0.5 h-3 w-3 rounded-full bg-white transition-transform ${
+            checked ? "translate-x-3" : "translate-x-0"
+          }`}
+        />
+      </span>
+    </button>
   );
 }
 

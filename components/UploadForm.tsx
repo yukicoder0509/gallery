@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { FolderWithPath } from "@/lib/folders";
 import { uploadArtwork } from "@/actions/upload";
 import FolderCombobox from "@/components/FolderCombobox";
+import TagList from "@/components/TagList";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -18,14 +19,17 @@ type UploadState = { artworkId: string } | { error: string } | null;
 export default function UploadForm({
   folders,
   defaultFolderId,
+  tagSuggestions,
 }: {
   folders: FolderWithPath[];
   defaultFolderId?: string;
+  tagSuggestions: string[];
 }) {
   const router = useRouter();
   const [rejectedFiles, setRejectedFiles] = useState<string[]>([]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [folderId, setFolderId] = useState<string | null>(defaultFolderId ?? null);
+  const [tags, setTags] = useState<string[]>([]);
 
   const [state, formAction, pending] = useActionState<UploadState, FormData>(
     async (_prevState, formData) => {
@@ -154,6 +158,13 @@ export default function UploadForm({
             value={folderId}
             onChange={setFolderId}
           />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm text-zinc-600 dark:text-zinc-400">
+            Tags
+          </label>
+          <TagList name="tags" tags={tags} onChange={setTags} suggestions={tagSuggestions} />
         </div>
 
         {error && (
