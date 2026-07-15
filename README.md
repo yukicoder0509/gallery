@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gallery
 
-## Getting Started
+A self-hosted image gallery for archiving artwork — upload, organize into folders, tag, and browse. Single user, no accounts or auth. Built with Next.js (App Router) and Postgres (images stored as `BYTEA`, no separate object storage needed).
 
-First, run the development server:
+## Local development
+
+Requirements: Node 22+, [pnpm](https://pnpm.io), Docker (for Postgres).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+
+# Start a local Postgres
+docker compose up -d
+
+# Configure DATABASE_URL (docker-compose maps Postgres to host port 5433)
+cp .env.example .env.local
+
+# Apply the schema
+pnpm db:migrate
+
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other scripts:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm lint          # eslint
+pnpm db:generate   # after editing lib/schema.ts, writes a new migration to drizzle/
+pnpm db:migrate    # applies any pending migrations under drizzle/
+```
 
-## Learn More
+## Deployment
 
-To learn more about Next.js, take a look at the following resources:
+The app ships as a Docker image with database migrations baked into the container's entrypoint — a new deploy target just needs a `DATABASE_URL`, no manual migration step.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Use the published image
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Every push to `main` builds and publishes `docker.io/yukicoder/gallery` (tagged `latest` and by commit SHA) via [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml).
 
-## Deploy on Vercel
+```bash
+docker run -d \
+  --name gallery \
+  -p 3000:3000 \
+  -e DATABASE_URL=postgres://user:password@your-postgres-host:5432/gallery \
+  yukicoder/gallery:latest
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+On start, the container runs any pending migrations against `DATABASE_URL` and then starts the server — safe to restart or redeploy repeatedly, since already-applied migrations are tracked in the database and skipped.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The container needs network access to a Postgres instance; it doesn't run one itself. `docker-compose.yml` in this repo only provisions Postgres for local dev — for production, point `DATABASE_URL` at whatever Postgres you're running (a managed instance, a separate container, etc.).
+
+### Build the image yourself
+
+```bash
+docker build -t gallery .
+docker run -d -p 3000:3000 -e DATABASE_URL=postgres://... gallery
+```
+
+### Environment variables
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Postgres connection string, e.g. `postgres://user:password@host:5432/gallery`. Read by both the migration step and the app itself. |
+
+### Security note
+
+There's no authentication — anything that can reach the app can upload, browse, and delete. Don't expose it directly to the internet; put it behind your own auth (a reverse proxy with basic auth, a VPN/tailnet, etc.) if it needs to be reachable outside your local network.
