@@ -1,0 +1,112 @@
+# Gallery — Product Requirements Document
+
+**Version 1.2 — Tags, metadata editing, hidden folders.** Builds on `PRD_v1.0_Upload_Browse_Folders.md` and `PRD_v1.1_Reading_Modes_Path_Display.md` (same product, same persona). This version adds three independent, user-requested capabilities on top of the working v1.0/v1.1 gallery.
+
+## 1. Overview
+
+Three gaps identified after using v1.0/v1.1 day to day:
+
+1. Tags exist in the schema (`tags`, `artwork_tags`) but were never exposed in the UI — the user wants to actually tag artworks.
+2. Metadata is currently write-once: title/description/source can be set on upload but never corrected afterward short of deleting and re-uploading.
+3. The folder tree is one flat list with no way to keep rarely-browsed or "junk drawer" folders out of the way without deleting them.
+
+Unlike v1.1, this version **does** require a schema change (a `hidden` flag on `folders`) and starts using the existing `tags`/`artwork_tags` tables for the first time.
+
+## 2. Goals (v1.2)
+
+- Tag artworks with one or more free-form tags, on upload and from the detail page; view and remove tags on the detail page.
+- Edit an artwork's title, description, source URL, and source type after upload, without re-uploading.
+- Mark any folder as hidden; hidden folders (and their contents) are excluded from default browsing.
+- A single "show hidden folders" switch that reveals them everywhere when turned on.
+
+## 3. Non-goals (v1.2)
+
+- Tag-based search/filtering of the gallery grid (browsing *by* tag) — this version only covers assigning and displaying tags. Revisit once there's enough tagged data for filtering to be useful.
+- Namespaced/structured tags (e.g. `artist:`, `character:` prefixes) surfaced in the UI — the `namespace` column exists in the schema but this version treats all user-created tags as one flat namespace.
+- Editing images themselves: replacing a page's file, reordering pages, or adding/removing pages from an existing artwork. Still deferred to a future version, same as v1.0.
+- Bulk tag or metadata editing across multiple artworks at once.
+- Hiding individual artworks (independent of their folder) — only whole folders can be hidden in this version.
+- Any auth/permissions layer around hidden folders — "hidden" means *decluttered from default view*, not access-controlled or private. This remains a single-user app with no auth.
+
+## 4. User Stories
+
+### Epic G — Tags
+
+**G1. Add tags to an artwork**
+As the user, I want to add one or more tags to an artwork from its detail page, so that I can categorize it and find related pieces later.
+- Acceptance: detail page has a tag editor (visible in the same area as the folder picker); typing a name and pressing Enter/comma adds it as a chip; existing tag names are suggested via autocomplete as the user types; a name with no existing match creates a new `tags` row on save; each artwork can have any number of tags, with no duplicates.
+
+**G2. Remove a tag from an artwork**
+As the user, I want to remove a tag I no longer want on an artwork, so my tagging stays accurate.
+- Acceptance: each tag chip has a remove control; removing it deletes only the `artwork_tags` row — the `tags` row itself is left in place even if no artwork references it anymore, since it may be reused later.
+
+**G3. Tag on upload**
+As the user, I want to add tags while uploading a new artwork, so I don't have to reopen it afterward just to tag it.
+- Acceptance: the upload form includes the same tag editor as the detail page; tags entered there are created/assigned as part of the same submit that creates the artwork.
+
+**G4. See an artwork's tags**
+As the user, I want to see an artwork's tags on its detail page at a glance, so I know how it's categorized without opening an edit mode.
+- Acceptance: tags render as a chip list on the detail page whenever the artwork has at least one; no chips shown (not even an empty state) when it has none, matching the existing minimal-metadata pattern (e.g. how `description` is only rendered when present).
+
+### Epic H — Metadata editing
+
+**H1. Edit artwork metadata**
+As the user, I want to edit an artwork's title, description, source URL, and source type after upload, so I can fix typos or fill in details I skipped originally.
+- Acceptance: an "Edit" action (overflow menu on the detail page, alongside move/delete) opens a form pre-filled with the artwork's current title, description, source URL, and source type; saving updates the `artworks` row and the detail page reflects the new values immediately with no reload.
+
+**H2. Validate edits the same way as upload**
+As the user, I want the same validation editing that I get uploading, so I can't save an artwork with an empty title.
+- Acceptance: title remains required (matching A1's upload validation); description, source URL, and source type stay optional; an empty title blocks save with the same readable error style used on the upload form.
+
+**H3. Cancel an edit without side effects**
+As the user, I want to back out of an edit without saving, so exploring the form doesn't risk changing anything.
+- Acceptance: a cancel/close control discards in-progress form changes and returns to the normal detail view; nothing is written until the user explicitly saves.
+
+### Epic I — Hidden folders
+
+**I1. Hide a folder**
+As the user, I want to mark a folder as hidden, so folders I rarely browse stop cluttering my folder tree and the gallery grid by default.
+- Acceptance: folder actions (overflow menu on `/folders/[id]`, and the equivalent control in the sidebar tree) include a "Hide folder" toggle; hidden state is a boolean column on `folders`; hiding a folder hides its entire subtree (subfolders don't need to be individually marked hidden to disappear from default view).
+
+**I2. Hidden folders excluded by default**
+As the user, I want hidden folders and the artworks inside them to be absent from the sidebar tree and the gallery grid by default, so my everyday view only shows what I actually browse.
+- Acceptance: the sidebar folder tree omits hidden folders/subtrees; the home gallery grid (`folderId` omitted) does not include artworks whose folder, or any ancestor folder, is hidden — unless "show hidden folders" is on.
+
+**I3. "Show hidden folders" switch**
+As the user, I want a single switch to reveal everything when I need to, without permanently unhiding folders one by one.
+- Acceptance: a "Show hidden folders" toggle lives in the folder sidebar/drawer; when on, hidden folders appear in the tree (visually marked — e.g. a muted label or eye-slash icon) and their artworks appear in the grid/folder views again; the switch's state persists across sessions via a single `localStorage` key (same pattern as `gallery:reading-mode` from v1.1), not server-side, since this remains a single-user app.
+
+**I4. Unhide a folder**
+As the user, I want to unhide a folder I previously hid, so I can bring it back into normal view permanently.
+- Acceptance: the same toggle used to hide a folder (I1) unhides it; unhiding takes effect immediately regardless of the current "show hidden folders" switch state.
+
+## 5. Data model
+
+Changes required (none of v1.0/v1.1 needed schema changes; this version does):
+
+- `folders.hidden boolean not null default false` — new column. Generated via `drizzle-kit generate` into `drizzle/`, applied via `npm run db:migrate`, same flow as the rest of the schema (see `lib/schema.ts`).
+- `tags(id, name, namespace)` and `artwork_tags(artwork_id, tag_id)` — already defined in `lib/schema.ts`, unused until now. `namespace` is `NOT NULL` with no default in the current schema; this version needs to either give it a default value (e.g. `'general'`) at the application layer when creating tags, or add a DB-level default — see open questions.
+- No changes to `artworks` or `images` — metadata editing (Epic H) only updates existing columns (`title`, `description`, `source_url`, `source_type`).
+
+## 6. Technical notes
+
+- **Tags:** new `lib/tags.ts` (already anticipated in `docs/File_Structure.md`) exposing something like `listTags(): Promise<Tag[]>` (for autocomplete), `setArtworkTags(artworkId, tagNames: string[]): Promise<void>` (replaces the artwork's full tag set in one call — upsert any new tag names, diff `artwork_tags` rows) rather than granular add/remove endpoints, to keep the editor's save action a single round trip.
+- **Tag editor UI:** new `components/TagList.tsx` (also anticipated in `docs/File_Structure.md`) — chip input with autocomplete against `listTags()`, reused by both the upload form and the artwork edit form from Epic H.
+- **Metadata editing:** likely reuses the existing upload form's field layout (title/description/source URL/source type) minus the file picker, either as a shared sub-component or a straightforward duplication given how small that field set is. New server action, e.g. `updateArtworkMetadataAction` in `actions/artwork.ts`, alongside the existing `moveArtworkAction`/`deleteArtworkAction`.
+- **Hidden folders:** `lib/folders.ts`'s existing `listAllFolders()`, `listFolderContents()`, and `listFoldersWithPaths()` all need a way to include or exclude hidden folders depending on caller — e.g. an `includeHidden` option, since the sidebar tree/gallery grid need filtering but the folder combobox (F2, from v1.1) needs the full set per I4's intent to keep hidden folders filing-organizable — see open question on whether that's actually desired.
+- **"Show hidden folders" state:** a small client-side hook analogous to `lib/readingMode.ts`'s `useReadingMode()` (same `useSyncExternalStore` + `localStorage` pattern), e.g. `useShowHiddenFolders()`.
+
+## 7. Success criteria
+
+- Tags round-trip correctly: adding, removing, and re-opening the artwork all reflect the same tag set; retyping an existing tag name never creates a duplicate `tags` row.
+- Editing metadata never touches images, folder assignment, or tags — only the edited fields change.
+- With "show hidden folders" off, a hidden folder and everything in its subtree is completely absent from the sidebar and grid; turning the switch on reveals it instantly with no reload.
+- No data is ever lost by hiding a folder — hiding/unhiding is fully reversible and never deletes or reassigns artworks.
+
+## 8. Open questions
+
+- Should tags support namespaces (e.g. `artist:`, `character:`) in this version's UI, or is a single flat namespace (with `namespace` defaulted internally, e.g. to `'general'`) enough for now?
+- Is "add/remove tags on an artwork" the full scope of tagging for this version, or should the gallery grid also get a way to browse/filter by tag (clicking a tag chip to see everything else with it)?
+- Should hidden folders still appear in the folder picker (upload form / move-artwork combobox from v1.1) so new artworks can still be filed into them without unhiding first — or should hiding a folder remove it from pickers too, forcing an unhide before filing anything new there?
+- If a hidden folder is linked to directly (e.g. `/folders/[id]` from an old bookmark, or via the F1 ancestor popover from v1.1) while "show hidden folders" is off, should the page render normally, or should it respect the hidden state somehow (e.g. a banner noting it's hidden)?
+- Does hiding a parent folder need to independently set `hidden = true` on every descendant, or is subtree-hiding purely a query-time behavior (ancestor lookup at read time, no cascading writes)? The latter is simpler and avoids write fan-out on hide/unhide, but means a subfolder's own `hidden` flag doesn't necessarily reflect whether it's currently visible.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Gallery — mobile-first wireframes (v1.0 + v1.1)</title>
+<title>Gallery — mobile-first wireframes (v1.0 + v1.1 + v1.2)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
 <style>
   :root {
@@ -46,7 +46,7 @@
 <div class="page">
 <h1>Gallery — mobile-first wireframes (375px, with desktop adaptation notes)</h1>
 
-<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Mobile-first wireframes for the gallery grid, artwork detail (horizontal and vertical reading modes, ancestor path popover), upload with a full-path folder combobox, and folder view screens, with notes on desktop adaptation</h2>
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Mobile-first wireframes for the gallery grid, folder drawer with a show-hidden-folders switch, artwork detail (horizontal and vertical reading modes, ancestor path popover, tags), upload and edit forms with a full-path folder combobox and tag editor, and folder view screens with hidden-folder indicators, with notes on desktop adaptation</h2>
 <style>
 .tray{background:var(--surface-1);border-radius:12px;padding:1.25rem;display:flex;justify-content:center;margin-bottom:1.25rem;}
 .phone{width:300px;border:0.5px solid var(--border);border-radius:20px;overflow:hidden;background:var(--surface-2);position:relative;}
@@ -85,6 +85,28 @@
 
 <div class="tray" style="margin-top:1.5rem;">
 <div class="phone">
+  <div class="bar">Folder drawer — 375px</div>
+  <div class="pad">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span style="font-size:13px;font-weight:500;">Folders</span>
+      <button aria-label="New folder" style="padding:4px 8px;font-size:11px;">New</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:var(--surface-1);border-radius:var(--radius);margin-bottom:10px;">
+      <span style="font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:4px;"><i class="ti ti-eye-off" style="font-size:13px;" aria-hidden="true"></i>Show hidden folders</span>
+      <span style="width:30px;height:16px;border-radius:8px;background:var(--fill-accent);position:relative;display:inline-block;"><span style="position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--on-accent);"></span></span>
+    </div>
+    <div style="font-size:12px;padding:6px 0;color:var(--text-accent);font-weight:500;">My gallery</div>
+    <div style="font-size:12px;padding:6px 0 6px 10px;">Test</div>
+    <div style="font-size:12px;padding:6px 0 6px 20px;">Nested</div>
+    <div style="font-size:12px;padding:6px 0 6px 20px;color:var(--text-muted);display:flex;align-items:center;gap:4px;opacity:0.6;"><i class="ti ti-eye-off" style="font-size:12px;" aria-hidden="true"></i>Old imports</div>
+  </div>
+</div>
+</div>
+<div class="note" style="text-align:center;">Opened from the hamburger icon. While the switch is off, hidden folders and their whole subtree are omitted from the tree entirely — not just dimmed. Switching it on reveals them inline (muted label + eye-slash icon), no separate section; state persists via <code>localStorage</code>, same pattern as the v1.1 reading-mode toggle.</div>
+<div class="dnote" style="text-align:center;">Desktop: switch lives at the top of the persistent sidebar; same reveal behavior, no drawer to open.</div>
+
+<div class="tray" style="margin-top:1.5rem;">
+<div class="phone">
   <div class="bar">/artworks/[id] — 375px</div>
   <div class="pad">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
@@ -108,12 +130,16 @@
     </div>
     <div style="height:11px;width:60%;background:var(--surface-1);border-radius:3px;margin-bottom:6px;"></div>
     <div style="height:7px;width:92%;background:var(--surface-1);border-radius:3px;margin-bottom:4px;"></div>
-    <div style="height:7px;width:80%;background:var(--surface-1);border-radius:3px;margin-bottom:10px;"></div>
+    <div style="height:7px;width:80%;background:var(--surface-1);border-radius:3px;margin-bottom:8px;"></div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+      <span class="tag"><i class="ti ti-tag" style="font-size:10px;vertical-align:-1px;margin-right:3px;" aria-hidden="true"></i>sketch</span>
+      <span class="tag"><i class="ti ti-tag" style="font-size:10px;vertical-align:-1px;margin-right:3px;" aria-hidden="true"></i>character study</span>
+    </div>
     <button style="width:100%;font-size:12px;">Open source<i class="ti ti-external-link" style="font-size:12px;vertical-align:-1px;margin-left:4px;" aria-hidden="true"></i></button>
   </div>
 </div>
 </div>
-<div class="note" style="text-align:center;">Horizontal mode (default shown): dashed strip is an annotation, not visible UI — it marks the three invisible tap zones over the image. Swipe follows the finger 1:1 with a rubber-band bounce at the first/last page; pinch-to-zoom overrides drag-to-pan while zoomed in. Folder label is tappable (chevron) to reveal the full ancestor path — see below. Move/delete stay in the overflow menu.</div>
+<div class="note" style="text-align:center;">Horizontal mode (default shown): dashed strip is an annotation, not visible UI — it marks the three invisible tap zones over the image. Swipe follows the finger 1:1 with a rubber-band bounce at the first/last page; pinch-to-zoom overrides drag-to-pan while zoomed in. Folder label is tappable (chevron) to reveal the full ancestor path — see below. Tags render below the description when present. Edit/move/delete all live in the overflow menu.</div>
 <div class="dnote" style="text-align:center;">Desktop: two-column layout — image left, metadata + move/delete buttons visible inline on the right; no drag/swipe, just click the left/right thirds plus arrow keys.</div>
 
 <div class="tray" style="margin-top:1.5rem;">
@@ -171,14 +197,49 @@
       <span style="color:var(--text-muted);">&hellip;/</span>&nbsp;Sketches / Character studies
       <i class="ti ti-chevron-down" style="font-size:14px;" aria-hidden="true"></i>
     </button>
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Tags</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 8px;margin-bottom:8px;">
+      <span class="tag" style="display:flex;align-items:center;gap:3px;">sketch<i class="ti ti-x" style="font-size:9px;" aria-hidden="true"></i></span>
+      <span class="tag" style="display:flex;align-items:center;gap:3px;">wip<i class="ti ti-x" style="font-size:9px;" aria-hidden="true"></i></span>
+      <span style="font-size:11px;color:var(--text-muted);">Add a tag&hellip;</span>
+    </div>
     <div style="border-top:0.5px solid var(--border);padding-top:8px;margin-top:4px;">
       <button style="width:100%;">Save artwork</button>
     </div>
   </div>
 </div>
 </div>
-<div class="note" style="text-align:center;">Single-column form, native photo picker for multi-select, save button pinned to the bottom of the sheet. Folder field is a custom combobox (not a native select) showing each option's full path; long paths truncate from the front so the folder's own name stays visible.</div>
+<div class="note" style="text-align:center;">Single-column form, native photo picker for multi-select, save button pinned to the bottom of the sheet. Folder field is a custom combobox (not a native select) showing each option's full path; long paths truncate from the front so the folder's own name stays visible. Tags field is a chip input with autocomplete against existing tag names; unmatched names create a new tag on save.</div>
 <div class="dnote" style="text-align:center;">Desktop: two-column layout — dropzone/preview left, form fields right; save button sits inline, not pinned.</div>
+
+<div class="tray" style="margin-top:1.5rem;">
+<div class="phone">
+  <div class="bar">/artworks/[id]/edit — 375px</div>
+  <div class="pad">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <button aria-label="Cancel" style="padding:4px;"><i class="ti ti-x" style="font-size:16px;" aria-hidden="true"></i></button>
+      <span style="font-size:13px;font-weight:500;">Edit artwork</span>
+      <span style="width:24px;"></span>
+    </div>
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Title (required)</div>
+    <input value="Bongo cat" style="width:100%;margin-bottom:8px;" />
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Description</div>
+    <div style="border:0.5px solid var(--border-strong);border-radius:var(--radius);height:44px;padding:6px 8px;margin-bottom:8px;font-size:11px;color:var(--text-secondary);">A little animated sketch&hellip;</div>
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Source URL</div>
+    <input value="https://pixiv.net/..." style="width:100%;margin-bottom:8px;" />
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:3px;">Tags</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 8px;margin-bottom:10px;">
+      <span class="tag" style="display:flex;align-items:center;gap:3px;">sketch<i class="ti ti-x" style="font-size:9px;" aria-hidden="true"></i></span>
+      <span class="tag" style="display:flex;align-items:center;gap:3px;">character study<i class="ti ti-x" style="font-size:9px;" aria-hidden="true"></i></span>
+    </div>
+    <div style="border-top:0.5px solid var(--border);padding-top:8px;margin-top:4px;">
+      <button style="width:100%;">Save changes</button>
+    </div>
+  </div>
+</div>
+</div>
+<div class="note" style="text-align:center;">Reached via "Edit" in the overflow menu on the detail page. Same fields and validation as upload (title required), pre-filled with current values, plus the same tag editor. Folder is not editable here — moving stays a separate action.</div>
+<div class="dnote" style="text-align:center;">Desktop: opens as an inline panel within the existing two-column detail layout rather than a full-screen form.</div>
 
 <div class="tray" style="margin-top:1.5rem;">
 <div class="phone">
@@ -192,6 +253,7 @@
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px;">
       <span class="tag"><i class="ti ti-folder" style="font-size:11px;vertical-align:-1px;margin-right:3px;" aria-hidden="true"></i>Character studies</span>
       <span class="tag"><i class="ti ti-folder" style="font-size:11px;vertical-align:-1px;margin-right:3px;" aria-hidden="true"></i>Backgrounds</span>
+      <span class="tag" style="opacity:0.55;border:1px dashed var(--border-strong);background:transparent;color:var(--text-muted);"><i class="ti ti-eye-off" style="font-size:11px;vertical-align:-1px;margin-right:3px;" aria-hidden="true"></i>Old imports</span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:8px;">
       <div class="card"><div class="ph" style="height:56px;"><i class="ti ti-photo" style="font-size:14px;" aria-hidden="true"></i></div><div style="padding:6px;"><div style="height:8px;width:60%;background:var(--surface-1);border-radius:3px;"></div></div></div>
@@ -200,7 +262,7 @@
   </div>
 </div>
 </div>
-<div class="note" style="text-align:center;">Subfolders scroll horizontally as chips; back arrow + single-level label replace a full breadcrumb; folder actions (new/rename/delete) live in the overflow menu.</div>
+<div class="note" style="text-align:center;">Subfolders scroll horizontally as chips; back arrow + single-level label replace a full breadcrumb; folder actions (new/rename/delete/hide) live in the overflow menu. The dashed "Old imports" chip is a hidden subfolder — only visible here because "show hidden folders" is on; normally it's omitted entirely, same as in the drawer.</div>
 <div class="dnote" style="text-align:center;">Desktop: sidebar tree shows the full path at all times; folder actions render as inline buttons instead of a menu.</div>
 
 </div>
