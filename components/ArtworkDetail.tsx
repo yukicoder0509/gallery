@@ -1,44 +1,42 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ArtworkDetail as ArtworkDetailData } from "@/lib/artworks";
 import type { Folder } from "@/lib/schema";
+import type { FolderWithPath } from "@/lib/folders";
+import { useReadingMode, type ReadingMode } from "@/lib/readingMode";
 import { deleteArtworkAction, moveArtworkAction } from "@/actions/artwork";
+import FolderCombobox from "@/components/FolderCombobox";
+import AncestorPopover from "@/components/AncestorPopover";
+import HorizontalReader from "@/components/reader/HorizontalReader";
+import VerticalReader from "@/components/reader/VerticalReader";
 
 export default function ArtworkDetail({
   artwork,
   folders,
+  folderPath,
 }: {
   artwork: ArtworkDetailData;
-  folders: Folder[];
+  folders: FolderWithPath[];
+  folderPath: Folder[];
 }) {
   const router = useRouter();
   const [page, setPage] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [ancestorOpen, setAncestorOpen] = useState(false);
   const [moving, setMoving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const touchStartX = useRef<number | null>(null);
+  const [readingMode, setReadingMode] = useReadingMode();
+  const [chromeVisible, setChromeVisible] = useState(true);
 
   const images = artwork.images;
   const currentImage = images[page];
+  const chromeOn = readingMode === "vertical" || chromeVisible;
 
-  function handleTouchStart(e: React.TouchEvent) {
-    touchStartX.current = e.touches[0].clientX;
-  }
-
-  function handleTouchEnd(e: React.TouchEvent) {
-    if (touchStartX.current === null) return;
-    const delta = e.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(delta) < 40) return;
-    if (delta < 0 && page < images.length - 1) setPage(page + 1);
-    if (delta > 0 && page > 0) setPage(page - 1);
-  }
-
-  async function handleMove(folderId: string) {
+  async function handleMove(folderId: string | null) {
     setMoving(true);
-    await moveArtworkAction(artwork.id, folderId || null);
+    await moveArtworkAction(artwork.id, folderId);
     setMoving(false);
     setMenuOpen(false);
     router.refresh();
@@ -62,50 +60,72 @@ export default function ArtworkDetail({
           >
             ←
           </button>
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">
-            {artwork.folderName ?? "Unfiled"}
-          </span>
-          <div className="relative">
-            <button
-              aria-label="More actions"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="rounded p-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              ⋯
-            </button>
-            {menuOpen && (
-              <ActionsMenu
-                folders={folders}
-                currentFolderId={artwork.folderId}
-                onMove={handleMove}
-                onDelete={handleDelete}
-                moving={moving}
-                deleting={deleting}
-              />
+          {chromeOn ? (
+            artwork.folderId ? (
+              <button
+                onClick={() => setAncestorOpen(true)}
+                className="flex items-center gap-0.5 text-xs text-zinc-500 dark:text-zinc-400"
+              >
+                {artwork.folderName}
+                <span aria-hidden="true">⌄</span>
+              </button>
+            ) : (
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">Unfiled</span>
+            )
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-1">
+            {images.length > 1 && (
+              <ReadingModeToggle mode={readingMode} onChange={setReadingMode} />
             )}
+            <div className="relative">
+              <button
+                aria-label="More actions"
+                onClick={() => setMenuOpen((v) => !v)}
+                className="rounded p-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                ⋯
+              </button>
+              {menuOpen && (
+                <ActionsMenu
+                  folders={folders}
+                  currentFolderId={artwork.folderId}
+                  onMove={handleMove}
+                  onDelete={handleDelete}
+                  moving={moving}
+                  deleting={deleting}
+                />
+              )}
+            </div>
           </div>
         </div>
 
-        {currentImage ? (
-          <div
-            className="relative aspect-square w-full overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/api/images/${currentImage.id}`}
-              alt={`${artwork.title} — page ${page + 1} of ${images.length}`}
-              className="h-full w-full object-contain"
-            />
+        {images.length > 1 && (
+          <div className="mb-2 hidden justify-end lg:flex">
+            <ReadingModeToggle mode={readingMode} onChange={setReadingMode} />
           </div>
+        )}
+
+        {currentImage ? (
+          readingMode === "horizontal" ? (
+            <HorizontalReader
+              images={images}
+              page={page}
+              onPageChange={setPage}
+              onMiddleTap={() => setChromeVisible((v) => !v)}
+              title={artwork.title}
+            />
+          ) : (
+            <VerticalReader images={images} title={artwork.title} />
+          )
         ) : (
           <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
             No image
           </div>
         )}
 
-        {images.length > 1 && (
+        {readingMode === "horizontal" && images.length > 1 && (
           <div className="mt-3 flex justify-center gap-1.5">
             {images.map((img, i) => (
               <button
@@ -122,34 +142,38 @@ export default function ArtworkDetail({
       </div>
 
       <div className="mt-4 lg:mt-0">
-        <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-          {artwork.title}
-        </h1>
-        {artwork.description && (
-          <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-400">
-            {artwork.description}
-          </p>
-        )}
+        {chromeOn && (
+          <>
+            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+              {artwork.title}
+            </h1>
+            {artwork.description && (
+              <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-400">
+                {artwork.description}
+              </p>
+            )}
 
-        {artwork.sourceUrl && (
-          <a
-            href={artwork.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 block w-full rounded border border-zinc-300 px-4 py-2 text-center text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            Open source ↗
-          </a>
+            {artwork.sourceUrl && (
+              <a
+                href={artwork.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 block w-full rounded border border-zinc-300 px-4 py-2 text-center text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                Open source ↗
+              </a>
+            )}
+          </>
         )}
 
         <div className="mt-6 hidden lg:block">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
             Folder
           </p>
-          <FolderPicker
+          <FolderCombobox
             folders={folders}
-            currentFolderId={artwork.folderId}
-            onMove={handleMove}
+            value={artwork.folderId}
+            onChange={handleMove}
             disabled={moving}
           />
 
@@ -162,35 +186,30 @@ export default function ArtworkDetail({
           </button>
         </div>
       </div>
+
+      {ancestorOpen && (
+        <AncestorPopover path={folderPath} onClose={() => setAncestorOpen(false)} />
+      )}
     </div>
   );
 }
 
-function FolderPicker({
-  folders,
-  currentFolderId,
-  onMove,
-  disabled,
+function ReadingModeToggle({
+  mode,
+  onChange,
 }: {
-  folders: Folder[];
-  currentFolderId: string | null;
-  onMove: (folderId: string) => void;
-  disabled: boolean;
+  mode: ReadingMode;
+  onChange: (mode: ReadingMode) => void;
 }) {
+  const next = mode === "horizontal" ? "vertical" : "horizontal";
   return (
-    <select
-      value={currentFolderId ?? ""}
-      disabled={disabled}
-      onChange={(e) => onMove(e.target.value)}
-      className="w-full rounded border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+    <button
+      aria-label={`Switch to ${next} mode`}
+      onClick={() => onChange(next)}
+      className="rounded p-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
     >
-      <option value="">Unfiled</option>
-      {folders.map((folder) => (
-        <option key={folder.id} value={folder.id}>
-          {folder.name}
-        </option>
-      ))}
-    </select>
+      {mode === "horizontal" ? "⇄" : "⇅"}
+    </button>
   );
 }
 
@@ -202,9 +221,9 @@ function ActionsMenu({
   moving,
   deleting,
 }: {
-  folders: Folder[];
+  folders: FolderWithPath[];
   currentFolderId: string | null;
-  onMove: (folderId: string) => void;
+  onMove: (folderId: string | null) => void;
   onDelete: () => void;
   moving: boolean;
   deleting: boolean;
@@ -214,10 +233,10 @@ function ActionsMenu({
       <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
         Move to folder
       </p>
-      <FolderPicker
+      <FolderCombobox
         folders={folders}
-        currentFolderId={currentFolderId}
-        onMove={onMove}
+        value={currentFolderId}
+        onChange={onMove}
         disabled={moving}
       />
       <button

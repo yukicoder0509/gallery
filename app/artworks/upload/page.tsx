@@ -1,4 +1,4 @@
-import { listAllFolders } from "@/lib/folders";
+import { listFoldersWithPaths } from "@/lib/folders";
 import UploadForm from "@/components/UploadForm";
 
 export default async function UploadPage({
@@ -7,7 +7,7 @@ export default async function UploadPage({
   searchParams: Promise<{ folderId?: string }>;
 }) {
   const { folderId } = await searchParams;
-  const folders = await listAllFolders();
+  const folders = await listFoldersWithPaths();
 
   return (
     <div>

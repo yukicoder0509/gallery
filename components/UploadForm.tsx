@@ -2,8 +2,9 @@
 
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Folder } from "@/lib/schema";
+import type { FolderWithPath } from "@/lib/folders";
 import { uploadArtwork } from "@/actions/upload";
+import FolderCombobox from "@/components/FolderCombobox";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -18,12 +19,13 @@ export default function UploadForm({
   folders,
   defaultFolderId,
 }: {
-  folders: Folder[];
+  folders: FolderWithPath[];
   defaultFolderId?: string;
 }) {
   const router = useRouter();
   const [rejectedFiles, setRejectedFiles] = useState<string[]>([]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [folderId, setFolderId] = useState<string | null>(defaultFolderId ?? null);
 
   const [state, formAction, pending] = useActionState<UploadState, FormData>(
     async (_prevState, formData) => {
@@ -146,18 +148,12 @@ export default function UploadForm({
           <label className="mb-1 block text-sm text-zinc-600 dark:text-zinc-400">
             Folder
           </label>
-          <select
+          <FolderCombobox
             name="folderId"
-            defaultValue={defaultFolderId ?? ""}
-            className="w-full rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            <option value="">Unfiled</option>
-            {folders.map((folder) => (
-              <option key={folder.id} value={folder.id}>
-                {folder.name}
-              </option>
-            ))}
-          </select>
+            folders={folders}
+            value={folderId}
+            onChange={setFolderId}
+          />
         </div>
 
         {error && (

@@ -59,6 +59,35 @@ export async function listAllFolders(): Promise<Folder[]> {
   return db.select().from(folders);
 }
 
+export type FolderWithPath = {
+  id: string;
+  name: string;
+  parentId: string | null;
+  pathSegments: string[];
+};
+
+export async function listFoldersWithPaths(): Promise<FolderWithPath[]> {
+  const all = await listAllFolders();
+  const byId = new Map(all.map((f) => [f.id, f]));
+
+  function pathSegments(folder: Folder): string[] {
+    const segments: string[] = [];
+    let current: Folder | undefined = folder;
+    while (current) {
+      segments.unshift(current.name);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+    return segments;
+  }
+
+  return all.map((f) => ({
+    id: f.id,
+    name: f.name,
+    parentId: f.parentId,
+    pathSegments: pathSegments(f),
+  }));
+}
+
 export async function getFolderPath(folderId: string): Promise<Folder[]> {
   const path: Folder[] = [];
   let currentId: string | null = folderId;
