@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FolderWithPath } from "@/lib/folders";
+import { useShowHiddenFolders } from "@/lib/showHiddenFolders";
 
 const UNFILED_LABEL = "Unfiled";
 const MAX_LABEL_CHARS = 20;
@@ -37,15 +38,16 @@ export default function FolderCombobox({
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const filterInputRef = useRef<HTMLInputElement | null>(null);
+  const [showHidden] = useShowHiddenFolders();
 
   const options: Option[] = useMemo(
     () => [
       { id: null, segments: [UNFILED_LABEL] },
       ...folders
-        .filter((f) => !f.hidden || f.id === value)
+        .filter((f) => showHidden || !f.hidden || f.id === value)
         .map((f) => ({ id: f.id, segments: f.pathSegments })),
     ],
-    [folders, value],
+    [folders, value, showHidden],
   );
 
   const filteredOptions = useMemo(() => {
