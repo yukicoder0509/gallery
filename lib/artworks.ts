@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, lt, or } from "drizzle-orm";
 import { db } from "./db";
-import { artworks, folders, images, type Tag } from "./schema";
+import { artworks, artworkTags, folders, images, type Tag } from "./schema";
 import { getArtworkTags } from "./tags";
 
 export type ArtworkCard = {
@@ -36,6 +36,7 @@ const DEFAULT_LIMIT = 30;
 
 export async function listArtworks(opts: {
   folderId?: string;
+  tagId?: number;
   limit?: number;
   cursor?: string;
 }): Promise<ArtworkCard[]> {
@@ -57,8 +58,19 @@ export async function listArtworks(opts: {
     }
   }
 
+  let tagArtworkIds: string[] | undefined;
+  if (opts.tagId !== undefined) {
+    const rows = await db
+      .select({ artworkId: artworkTags.artworkId })
+      .from(artworkTags)
+      .where(eq(artworkTags.tagId, opts.tagId));
+    tagArtworkIds = rows.map((r) => r.artworkId);
+    if (tagArtworkIds.length === 0) return [];
+  }
+
   const whereClause = and(
     opts.folderId !== undefined ? eq(artworks.folderId, opts.folderId) : undefined,
+    tagArtworkIds !== undefined ? inArray(artworks.id, tagArtworkIds) : undefined,
     cursorClause,
   );
 

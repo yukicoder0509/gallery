@@ -60,6 +60,7 @@ export default function AppShell({
           </div>
         </div>
         <ShowHiddenToggle checked={showHidden} onChange={setShowHidden} />
+        <TagsLink active={pathname?.startsWith("/tags") ?? false} />
         <FolderTree folders={visibleFolders} />
       </aside>
 
@@ -93,6 +94,10 @@ export default function AppShell({
               </div>
             </div>
             <ShowHiddenToggle checked={showHidden} onChange={setShowHidden} />
+            <TagsLink
+              active={pathname?.startsWith("/tags") ?? false}
+              onClick={() => setDrawerOpen(false)}
+            />
             <FolderTree folders={visibleFolders} onNavigate={() => setDrawerOpen(false)} />
           </div>
         </div>
@@ -163,6 +168,28 @@ function ShowHiddenToggle({
         />
       </span>
     </button>
+  );
+}
+
+function TagsLink({
+  active,
+  onClick,
+}: {
+  active: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <Link
+      href="/tags"
+      onClick={onClick}
+      className={`mb-3 flex items-center gap-2 border-b border-zinc-200 pb-3 text-xs dark:border-zinc-800 ${
+        active
+          ? "font-medium text-blue-700 dark:text-blue-400"
+          : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+      }`}
+    >
+      Manage tags
+    </Link>
   );
 }
 

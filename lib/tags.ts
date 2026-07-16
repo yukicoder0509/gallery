@@ -1,9 +1,38 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "./db";
 import { tags, artworkTags, type Tag } from "./schema";
 
 export async function listTags(): Promise<Tag[]> {
   return db.select().from(tags).orderBy(tags.name);
+}
+
+export async function listTagsWithCounts(): Promise<
+  (Tag & { artworkCount: number })[]
+> {
+  return db
+    .select({
+      id: tags.id,
+      name: tags.name,
+      namespace: tags.namespace,
+      artworkCount: sql<number>`count(${artworkTags.artworkId})`.mapWith(Number),
+    })
+    .from(tags)
+    .leftJoin(artworkTags, eq(artworkTags.tagId, tags.id))
+    .groupBy(tags.id)
+    .orderBy(tags.name);
+}
+
+export async function getTag(id: number): Promise<Tag | null> {
+  const rows = await db.select().from(tags).where(eq(tags.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function renameTag(id: number, name: string): Promise<void> {
+  await db.update(tags).set({ name }).where(eq(tags.id, id));
+}
+
+export async function deleteTag(id: number): Promise<void> {
+  await db.delete(tags).where(eq(tags.id, id));
 }
 
 export async function getArtworkTags(artworkId: string): Promise<Tag[]> {
