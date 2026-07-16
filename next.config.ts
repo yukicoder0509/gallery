@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       // PRD: no hard file-size cap in v1, only MIME type is validated —
       // raise Server Actions' default 1MB body limit accordingly.
-      bodySizeLimit: "50mb",
+      bodySizeLimit: "1000mb",
     },
   },
 };
