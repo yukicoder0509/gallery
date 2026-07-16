@@ -46,7 +46,7 @@
 <div class="page">
 <h1>Gallery — mobile-first wireframes (375px, with desktop adaptation notes)</h1>
 
-<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Mobile-first wireframes for the gallery grid, folder drawer with a show-hidden-folders switch, artwork detail (horizontal and vertical reading modes, ancestor path popover, tags), upload and edit forms with a full-path folder combobox and tag editor, and folder view screens with hidden-folder indicators, with notes on desktop adaptation</h2>
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Mobile-first wireframes for the gallery grid, folder drawer with a show-hidden-folders switch and tags entry point, artwork detail (horizontal and vertical reading modes, ancestor path popover, tags), upload and edit forms with a full-path folder combobox and tag editor, folder view screens with hidden-folder indicators, and the tag management list and per-tag browse view, with notes on desktop adaptation</h2>
 <style>
 .tray{background:var(--surface-1);border-radius:12px;padding:1.25rem;display:flex;justify-content:center;margin-bottom:1.25rem;}
 .phone{width:300px;border:0.5px solid var(--border);border-radius:20px;overflow:hidden;background:var(--surface-2);position:relative;}
@@ -95,6 +95,7 @@
       <span style="font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:4px;"><i class="ti ti-eye-off" style="font-size:13px;" aria-hidden="true"></i>Show hidden folders</span>
       <span style="width:30px;height:16px;border-radius:8px;background:var(--fill-accent);position:relative;display:inline-block;"><span style="position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--on-accent);"></span></span>
     </div>
+    <a href="#" style="display:flex;align-items:center;gap:6px;padding:6px 0 10px;margin-bottom:8px;border-bottom:0.5px solid var(--border);font-size:12px;color:var(--text-secondary);text-decoration:none;"><i class="ti ti-tags" style="font-size:14px;" aria-hidden="true"></i>Manage tags</a>
     <div style="font-size:12px;padding:6px 0;color:var(--text-accent);font-weight:500;">My gallery</div>
     <div style="font-size:12px;padding:6px 0 6px 10px;">Test</div>
     <div style="font-size:12px;padding:6px 0 6px 20px;">Nested</div>
@@ -102,8 +103,64 @@
   </div>
 </div>
 </div>
-<div class="note" style="text-align:center;">Opened from the hamburger icon. While the switch is off, hidden folders and their whole subtree are omitted from the tree entirely — not just dimmed. Switching it on reveals them inline (muted label + eye-slash icon), no separate section; state persists via <code>localStorage</code>, same pattern as the v1.1 reading-mode toggle.</div>
-<div class="dnote" style="text-align:center;">Desktop: switch lives at the top of the persistent sidebar; same reveal behavior, no drawer to open.</div>
+<div class="note" style="text-align:center;">Opened from the hamburger icon. While the switch is off, hidden folders and their whole subtree are omitted from the tree entirely — not just dimmed. Switching it on reveals them inline (muted label + eye-slash icon), no separate section; state persists via <code>localStorage</code>, same pattern as the v1.1 reading-mode toggle. "Manage tags" opens the tag list below, separate from the folder tree.</div>
+<div class="dnote" style="text-align:center;">Desktop: switch and "Manage tags" link both live at the top of the persistent sidebar; same reveal behavior, no drawer to open.</div>
+
+<div class="tray" style="margin-top:1.5rem;">
+<div class="phone">
+  <div class="bar">/tags — 375px</div>
+  <div class="pad">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <button aria-label="Back" style="padding:4px;"><i class="ti ti-arrow-left" style="font-size:16px;" aria-hidden="true"></i></button>
+      <span style="font-size:13px;font-weight:500;">Tags</span>
+      <span style="width:24px;"></span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 2px;border-bottom:0.5px solid var(--border);">
+      <span style="font-size:12px;display:flex;align-items:center;gap:6px;color:var(--text-accent);">sketch<span style="font-size:10px;color:var(--text-muted);">12</span></span>
+      <span style="display:flex;gap:2px;">
+        <button aria-label="Rename tag" style="padding:4px;"><i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i></button>
+        <button aria-label="Delete tag" style="padding:4px;"><i class="ti ti-trash" style="font-size:13px;color:var(--text-danger);" aria-hidden="true"></i></button>
+      </span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 2px;border-bottom:0.5px solid var(--border);">
+      <span style="font-size:12px;display:flex;align-items:center;gap:6px;color:var(--text-accent);">character study<span style="font-size:10px;color:var(--text-muted);">4</span></span>
+      <span style="display:flex;gap:2px;">
+        <button aria-label="Rename tag" style="padding:4px;"><i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i></button>
+        <button aria-label="Delete tag" style="padding:4px;"><i class="ti ti-trash" style="font-size:13px;color:var(--text-danger);" aria-hidden="true"></i></button>
+      </span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 2px;">
+      <span style="font-size:12px;display:flex;align-items:center;gap:6px;color:var(--text-accent);">wip<span style="font-size:10px;color:var(--text-muted);">0</span></span>
+      <span style="display:flex;gap:2px;">
+        <button aria-label="Rename tag" style="padding:4px;"><i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i></button>
+        <button aria-label="Delete tag" style="padding:4px;"><i class="ti ti-trash" style="font-size:13px;color:var(--text-danger);" aria-hidden="true"></i></button>
+      </span>
+    </div>
+  </div>
+</div>
+</div>
+<div class="note" style="text-align:center;">Alphabetical list; each row shows the tag name, its artwork count (0 is valid — unused tags aren't auto-deleted), and rename/delete controls. The name itself is a link to the filtered browse view below. Rename is blocked with an error if it collides with an existing tag name, not merged; delete asks for confirmation and cascades off every artwork that had it.</div>
+<div class="dnote" style="text-align:center;">Desktop: same list, wider rows with rename/delete as labeled buttons instead of icon-only.</div>
+
+<div class="tray" style="margin-top:1.5rem;">
+<div class="phone">
+  <div class="bar">/tags/[id] — 375px</div>
+  <div class="pad">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <button aria-label="Back" style="padding:4px;"><i class="ti ti-arrow-left" style="font-size:16px;" aria-hidden="true"></i></button>
+      <span style="font-size:13px;font-weight:500;display:flex;align-items:center;gap:4px;"><i class="ti ti-tag" style="font-size:13px;" aria-hidden="true"></i>sketch</span>
+      <span style="width:24px;"></span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:8px;">
+      <div class="card"><div class="ph" style="height:64px;"><i class="ti ti-photo" style="font-size:16px;" aria-hidden="true"></i></div><div style="padding:6px;"><div style="height:8px;width:70%;background:var(--surface-1);border-radius:3px;"></div></div></div>
+      <div class="card"><div class="ph" style="height:64px;"><i class="ti ti-photo" style="font-size:16px;" aria-hidden="true"></i></div><div style="padding:6px;"><div style="height:8px;width:55%;background:var(--surface-1);border-radius:3px;"></div></div></div>
+      <div class="card"><div class="ph" style="height:64px;"><i class="ti ti-photo" style="font-size:16px;" aria-hidden="true"></i></div><div style="padding:6px;"><div style="height:8px;width:60%;background:var(--surface-1);border-radius:3px;"></div></div></div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="note" style="text-align:center;">Reached by tapping a tag name on the /tags list. Same grid/cards as the home page, filtered to artworks that have this tag — the only tag-based browsing entry point in v1.2; there's no filter control on the main gallery grid itself.</div>
+<div class="dnote" style="text-align:center;">Desktop: same grid at 4-6 columns, matching the home page.</div>
 
 <div class="tray" style="margin-top:1.5rem;">
 <div class="phone">
