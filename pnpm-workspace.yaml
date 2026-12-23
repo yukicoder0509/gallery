@@ -1,3 +1,7 @@
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+# pnpm 11+ fails installs until every dependency with a build script is
+# explicitly allowed or denied. All of these ship prebuilt binaries, so none
+# of their scripts need to run.
+allowBuilds:
+  esbuild: false
+  sharp: false
+  unrs-resolver: false

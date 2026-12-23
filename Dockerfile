@@ -7,11 +7,7 @@ WORKDIR /app
 # ---- Install dependencies (cached separately from source changes) ----
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# pnpm 10+ refuses to run any dependency's install/build scripts
-# (needed for esbuild's platform binary and sharp's native bindings)
-# without interactive approval. --ignore-scripts sidesteps that gate,
-# then `pnpm rebuild` runs the scripts as an explicit, non-interactive step.
-RUN pnpm install --frozen-lockfile --ignore-scripts && pnpm rebuild
+RUN pnpm install --frozen-lockfile
 
 # ---- Build the Next.js app ----
 FROM base AS builder
