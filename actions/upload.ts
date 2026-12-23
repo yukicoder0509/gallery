@@ -2,7 +2,7 @@
 
 import sharp from "sharp";
 import { revalidatePath } from "next/cache";
-import { createArtwork } from "@/lib/artworks";
+import { createArtwork, deleteArtwork } from "@/lib/artworks";
 import { insertImage } from "@/lib/images";
 import { setArtworkTags } from "@/lib/tags";
 
@@ -46,24 +46,31 @@ export async function uploadArtwork(
     folderId: typeof folderId === "string" && folderId ? folderId : undefined,
   });
 
-  for (let pageIndex = 0; pageIndex < files.length; pageIndex++) {
-    const file = files[pageIndex];
-    const data = Buffer.from(await file.arrayBuffer());
-    const metadata = await sharp(data).metadata();
+  try {
+    for (let pageIndex = 0; pageIndex < files.length; pageIndex++) {
+      const file = files[pageIndex];
+      const data = Buffer.from(await file.arrayBuffer());
+      const metadata = await sharp(data).metadata();
 
-    await insertImage({
-      artworkId,
-      pageIndex,
-      data,
-      mimeType: file.type,
-      width: metadata.width ?? 0,
-      height: metadata.height ?? 0,
-      fileSize: data.byteLength,
-    });
-  }
+      await insertImage({
+        artworkId,
+        pageIndex,
+        data,
+        mimeType: file.type,
+        width: metadata.width ?? 0,
+        height: metadata.height ?? 0,
+        fileSize: data.byteLength,
+      });
+    }
 
-  if (tagNames.length > 0) {
-    await setArtworkTags(artworkId, tagNames);
+    if (tagNames.length > 0) {
+      await setArtworkTags(artworkId, tagNames);
+    }
+  } catch (err) {
+    // Don't leave a half-uploaded artwork behind; a retry would duplicate it.
+    console.error("Upload failed:", err);
+    await deleteArtwork(artworkId);
+    return { error: "Upload failed. One of the images may be corrupted." };
   }
 
   revalidatePath("/");

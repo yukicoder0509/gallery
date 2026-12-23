@@ -1,6 +1,6 @@
 import { listFoldersWithPaths } from "@/lib/folders";
 import { listTags } from "@/lib/tags";
-import UploadForm from "@/components/UploadForm";
+import UploadTabs from "@/components/UploadTabs";
 
 export default async function UploadPage({
   searchParams,
@@ -16,9 +16,9 @@ export default async function UploadPage({
       <h1 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
         Upload artwork
       </h1>
-      <UploadForm
+      <UploadTabs
         folders={folders}
-        defaultFolderId={folderId}
+        defaultFolderId={folders.find((f) => f.id === folderId)?.id}
         tagSuggestions={tags.map((t) => t.name)}
       />
     </div>

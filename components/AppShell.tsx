@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import type { Folder } from "@/lib/schema";
 import { createFolderAction } from "@/actions/artwork";
 import { computeHiddenFolderIds } from "@/lib/folderVisibility";
@@ -20,6 +20,12 @@ export default function AppShell({
   const router = useRouter();
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const params = useParams<{ id?: string }>();
+  // [id] is also used by /artworks and /tags, so check the route too.
+  const currentFolderId = pathname?.startsWith("/folders/") ? params?.id : undefined;
+  const uploadHref = currentFolderId
+    ? `/artworks/upload?folderId=${currentFolderId}`
+    : "/artworks/upload";
   const [showHidden, setShowHidden] = useShowHiddenFolders();
 
   const visibleFolders = useMemo(() => {
@@ -52,7 +58,7 @@ export default function AppShell({
               New
             </button>
             <Link
-              href="/artworks/upload"
+              href={uploadHref}
               className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
             >
               Upload
@@ -124,10 +130,10 @@ export default function AppShell({
         <main className="relative flex-1 p-3 lg:p-6">
           {children}
 
-          {/* Mobile floating action button — home only, per wireframes */}
-          {isHome && (
+          {/* Mobile floating action button — home and folder pages */}
+          {(isHome || currentFolderId) && (
             <Link
-              href="/artworks/upload"
+              href={uploadHref}
               aria-label="Upload artwork"
               className="fixed bottom-5 right-5 flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 lg:hidden"
             >

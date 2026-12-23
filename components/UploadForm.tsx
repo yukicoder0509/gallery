@@ -3,16 +3,10 @@
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FolderWithPath } from "@/lib/folders";
+import { ALLOWED_MIME_TYPES } from "@/lib/folderUpload";
 import { uploadArtwork } from "@/actions/upload";
 import FolderCombobox from "@/components/FolderCombobox";
 import TagList from "@/components/TagList";
-
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
 
 type UploadState = { artworkId: string } | { error: string } | null;
 
