@@ -1,10 +1,11 @@
 import { listArtworks } from "@/lib/artworks";
-import { listAllFolders } from "@/lib/folders";
 import GalleryGrid from "@/components/GalleryGrid";
 
 export default async function Home() {
-  const artworks = await listArtworks({});
-  const folders = await listAllFolders();
+  const [allArtworks, visibleArtworks] = await Promise.all([
+    listArtworks({}),
+    listArtworks({ excludeHidden: true }),
+  ]);
 
-  return <GalleryGrid artworks={artworks} folders={folders} />;
+  return <GalleryGrid allArtworks={allArtworks} visibleArtworks={visibleArtworks} />;
 }

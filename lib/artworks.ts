@@ -1,7 +1,9 @@
-import { and, asc, desc, eq, inArray, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, notInArray, or } from "drizzle-orm";
 import { db } from "./db";
 import { artworks, artworkTags, folders, images, type Tag } from "./schema";
 import { getArtworkTags } from "./tags";
+import { listAllFolders } from "./folders";
+import { computeHiddenFolderIds } from "./folderVisibility";
 
 export type ArtworkCard = {
   id: string;
@@ -39,6 +41,7 @@ export async function listArtworks(opts: {
   tagId?: number;
   limit?: number;
   cursor?: string;
+  excludeHidden?: boolean;
 }): Promise<ArtworkCard[]> {
   const limit = opts.limit ?? DEFAULT_LIMIT;
 
@@ -68,10 +71,24 @@ export async function listArtworks(opts: {
     if (tagArtworkIds.length === 0) return [];
   }
 
+  // Must happen in the query, not after it: filtering an already-limited page
+  // would let recent hidden artworks push visible ones out of the results.
+  let visibleClause;
+  if (opts.excludeHidden) {
+    const hiddenIds = [...computeHiddenFolderIds(await listAllFolders())];
+    if (hiddenIds.length > 0) {
+      visibleClause = or(
+        isNull(artworks.folderId),
+        notInArray(artworks.folderId, hiddenIds),
+      );
+    }
+  }
+
   const whereClause = and(
     opts.folderId !== undefined ? eq(artworks.folderId, opts.folderId) : undefined,
     tagArtworkIds !== undefined ? inArray(artworks.id, tagArtworkIds) : undefined,
     cursorClause,
+    visibleClause,
   );
 
   const rows = await db

@@ -1,29 +1,23 @@
 "use client";
 
-import { useMemo } from "react";
 import Link from "next/link";
 import type { ArtworkCard as ArtworkCardData } from "@/lib/artworks";
-import type { Folder } from "@/lib/schema";
-import { computeHiddenFolderIds } from "@/lib/folderVisibility";
 import { useShowHiddenFolders } from "@/lib/showHiddenFolders";
 import ArtworkCard from "@/components/ArtworkCard";
 
 export default function GalleryGrid({
-  artworks,
-  folders,
+  allArtworks,
+  visibleArtworks,
 }: {
-  artworks: ArtworkCardData[];
-  folders: Folder[];
+  /** Includes artworks in hidden folders; shown when the toggle is on. */
+  allArtworks: ArtworkCardData[];
+  /** Excludes artworks in hidden folders; shown when the toggle is off. */
+  visibleArtworks: ArtworkCardData[];
 }) {
   const [showHidden] = useShowHiddenFolders();
+  const artworks = showHidden ? allArtworks : visibleArtworks;
 
-  const visibleArtworks = useMemo(() => {
-    if (showHidden) return artworks;
-    const hiddenIds = computeHiddenFolderIds(folders);
-    return artworks.filter((a) => !a.folderId || !hiddenIds.has(a.folderId));
-  }, [artworks, folders, showHidden]);
-
-  if (visibleArtworks.length === 0) {
+  if (artworks.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center">
         <p className="text-zinc-500 dark:text-zinc-400">Your gallery is empty.</p>
@@ -39,7 +33,7 @@ export default function GalleryGrid({
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-      {visibleArtworks.map((artwork) => (
+      {artworks.map((artwork) => (
         <ArtworkCard key={artwork.id} artwork={artwork} />
       ))}
     </div>
