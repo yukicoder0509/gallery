@@ -2,7 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "gallery:show-hidden-folders";
+// Deliberately in memory only: survives client-side navigation, but every
+// fresh page load starts with hidden folders hidden.
+let showHidden = false;
 const listeners = new Set<() => void>();
 
 function subscribe(callback: () => void) {
@@ -11,7 +13,7 @@ function subscribe(callback: () => void) {
 }
 
 function getSnapshot(): boolean {
-  return localStorage.getItem(STORAGE_KEY) === "1";
+  return showHidden;
 }
 
 function getServerSnapshot(): boolean {
@@ -22,7 +24,7 @@ export function useShowHiddenFolders(): [boolean, (next: boolean) => void] {
   const show = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   function setShow(next: boolean) {
-    localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+    showHidden = next;
     listeners.forEach((listener) => listener());
   }
 
