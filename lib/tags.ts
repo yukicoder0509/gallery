@@ -47,6 +47,7 @@ export async function getArtworkTags(artworkId: string): Promise<Tag[]> {
 export async function setArtworkTags(
   artworkId: string,
   tagNames: string[],
+  executor: Pick<typeof db, "insert" | "delete"> = db,
 ): Promise<void> {
   const uniqueNames = Array.from(
     new Set(tagNames.map((name) => name.trim()).filter(Boolean)),
@@ -54,7 +55,7 @@ export async function setArtworkTags(
 
   const tagIds: number[] = [];
   for (const name of uniqueNames) {
-    const [row] = await db
+    const [row] = await executor
       .insert(tags)
       .values({ name })
       .onConflictDoUpdate({ target: tags.name, set: { name } })
@@ -62,9 +63,9 @@ export async function setArtworkTags(
     tagIds.push(row.id);
   }
 
-  await db.delete(artworkTags).where(eq(artworkTags.artworkId, artworkId));
+  await executor.delete(artworkTags).where(eq(artworkTags.artworkId, artworkId));
   if (tagIds.length > 0) {
-    await db
+    await executor
       .insert(artworkTags)
       .values(tagIds.map((tagId) => ({ artworkId, tagId })));
   }

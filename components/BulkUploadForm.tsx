@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import type { FolderWithPath } from "@/lib/folders";
 import {
@@ -10,8 +10,9 @@ import {
   readEntry,
   type ArtworkGroup,
 } from "@/lib/folderUpload";
-import { uploadArtwork } from "@/actions/upload";
+import { uploadInParts, useWarnBeforeClose } from "@/lib/uploadInParts";
 import FolderCombobox from "@/components/FolderCombobox";
+import ProgressBar from "@/components/ProgressBar";
 import TagList from "@/components/TagList";
 
 type Item = {
@@ -19,6 +20,8 @@ type Item = {
   title: string;
   files: File[];
   previewUrl: string;
+  /** Images the server has confirmed saving. */
+  saved: number;
   status: "ready" | "uploading" | "done" | "error";
   error?: string;
   artworkId?: string;
@@ -40,19 +43,18 @@ export default function BulkUploadForm({
   const [dragging, setDragging] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
+  // Confirmed image ids per item, so a retry continues where it stopped.
+  const imageIdsRef = useRef(new Map<string, string[]>());
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const pending = items.filter((i) => i.status !== "done");
   const doneCount = items.length - pending.length;
   const hasEmptyTitle = pending.some((i) => !i.title.trim());
 
-  // Closing the tab mid-batch would silently drop the remaining artworks.
-  useEffect(() => {
-    if (!uploading) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [uploading]);
+  const totalImages = items.reduce((sum, i) => sum + i.files.length, 0);
+  const savedImages = items.reduce((sum, i) => sum + i.saved, 0);
+
+  useWarnBeforeClose(uploading);
 
   function addGroups(groups: ArtworkGroup[], skipped: number) {
     setItems((prev) => [
@@ -63,6 +65,7 @@ export default function BulkUploadForm({
         title: g.name,
         files: g.files,
         previewUrl: URL.createObjectURL(g.files[0]),
+        saved: 0,
         status: "ready" as const,
       })),
     ]);
@@ -115,30 +118,28 @@ export default function BulkUploadForm({
 
   function removeItem(item: Item) {
     URL.revokeObjectURL(item.previewUrl);
+    imageIdsRef.current.delete(item.id);
     setItems((prev) => prev.filter((i) => i.id !== item.id));
   }
 
   async function handleUpload() {
     setUploading(true);
     setNotice(null);
-    // One request per artwork: keeps bodies small and isolates failures.
     for (const item of pending) {
       patchItem(item.id, { status: "uploading", error: undefined });
-      const formData = new FormData();
-      formData.set("title", item.title);
-      if (folderId) formData.set("folderId", folderId);
-      for (const tag of tags) formData.append("tags", tag);
-      for (const file of item.files) formData.append("files", file);
+      const imageIds = imageIdsRef.current.get(item.id) ?? [];
+      imageIdsRef.current.set(item.id, imageIds);
 
-      try {
-        const result = await uploadArtwork(formData);
-        if ("error" in result) {
-          patchItem(item.id, { status: "error", error: result.error });
-        } else {
-          patchItem(item.id, { status: "done", artworkId: result.artworkId });
-        }
-      } catch {
-        patchItem(item.id, { status: "error", error: "Upload failed." });
+      const result = await uploadInParts(
+        item.files,
+        { title: item.title, folderId: folderId ?? undefined, tags },
+        imageIds,
+        (saved) => patchItem(item.id, { saved }),
+      );
+      if ("error" in result) {
+        patchItem(item.id, { status: "error", error: result.error });
+      } else {
+        patchItem(item.id, { status: "done", artworkId: result.artworkId });
       }
     }
     setUploading(false);
@@ -228,12 +229,22 @@ export default function BulkUploadForm({
                   className="w-full rounded border border-zinc-300 px-2 py-1 text-sm disabled:border-transparent disabled:px-0 dark:border-zinc-700 dark:bg-zinc-900"
                 />
                 <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  {item.files.length} image(s)
-                  {item.status === "uploading" && " · Uploading…"}
+                  {item.status === "uploading" || item.status === "error"
+                    ? `${item.saved} of ${item.files.length} image(s) uploaded`
+                    : `${item.files.length} image(s)`}
                   {item.status === "error" && (
                     <span className="text-red-600 dark:text-red-400"> · {item.error}</span>
                   )}
                 </p>
+                {item.status === "uploading" && (
+                  <div className="mt-1">
+                    <ProgressBar
+                      value={item.saved}
+                      max={item.files.length}
+                      label={`${item.title} upload progress`}
+                    />
+                  </div>
+                )}
               </div>
               {item.status === "done" ? (
                 <Link
@@ -293,11 +304,20 @@ export default function BulkUploadForm({
           className="w-full rounded bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {uploading
-            ? `Uploading… ${doneCount} of ${items.length} done`
+            ? `Uploading… ${doneCount} of ${items.length} artwork(s) done`
             : pending.length > 0
               ? `Upload ${pending.length} artwork(s)`
               : "Upload"}
         </button>
+
+        {uploading && (
+          <div>
+            <ProgressBar value={savedImages} max={totalImages} label="Total upload progress" />
+            <p className="mt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              {savedImages} of {totalImages} images uploaded
+            </p>
+          </div>
+        )}
 
         {!uploading && doneCount > 0 && (
           <Link

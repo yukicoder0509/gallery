@@ -58,6 +58,9 @@ export const images = pgTable("images", {
   width: integer("width"),
   height: integer("height"),
   fileSize: bigint("file_size", { mode: "number" }),
+  // Images are uploaded before their artwork exists (artwork_id is null until
+  // then); this tells abandoned uploads apart from ones still in progress.
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const tags = pgTable("tags", {

@@ -1,13 +1,12 @@
 import sharp from "sharp";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "./db";
 import { images } from "./schema";
 
 const THUMBNAIL_MAX_DIMENSION = 400;
 
+/** Stores an image without an artwork; see `createArtworkFromImages`. */
 export async function insertImage(input: {
-  artworkId: string;
-  pageIndex: number;
   data: Buffer;
   mimeType: string;
   width: number;
@@ -19,8 +18,6 @@ export async function insertImage(input: {
   const [row] = await db
     .insert(images)
     .values({
-      artworkId: input.artworkId,
-      pageIndex: input.pageIndex,
       data: input.data,
       thumbnail,
       mimeType: input.mimeType,
@@ -31,6 +28,18 @@ export async function insertImage(input: {
     .returning({ id: images.id });
 
   return row;
+}
+
+/** Clears images from uploads that were started but never finished. */
+export async function deleteAbandonedImages(): Promise<void> {
+  await db
+    .delete(images)
+    .where(
+      and(
+        isNull(images.artworkId),
+        sql`${images.uploadedAt} < now() - interval '1 day'`,
+      ),
+    );
 }
 
 export async function generateThumbnail(

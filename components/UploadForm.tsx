@@ -1,14 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FolderWithPath } from "@/lib/folders";
 import { ALLOWED_MIME_TYPES } from "@/lib/folderUpload";
-import { uploadArtwork } from "@/actions/upload";
+import { uploadInParts, useWarnBeforeClose } from "@/lib/uploadInParts";
 import FolderCombobox from "@/components/FolderCombobox";
+import ProgressBar from "@/components/ProgressBar";
 import TagList from "@/components/TagList";
-
-type UploadState = { artworkId: string } | { error: string } | null;
 
 export default function UploadForm({
   folders,
@@ -25,16 +24,46 @@ export default function UploadForm({
   const [folderId, setFolderId] = useState<string | null>(defaultFolderId ?? null);
   const [tags, setTags] = useState<string[]>([]);
 
-  const [state, formAction, pending] = useActionState<UploadState, FormData>(
-    async (_prevState, formData) => {
-      const result = await uploadArtwork(formData);
-      if ("artworkId" in result) {
-        router.push(`/artworks/${result.artworkId}`);
-      }
-      return result;
-    },
-    null,
-  );
+  const [pending, setPending] = useState(false);
+  const [saved, setSaved] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  // Confirmed image ids, so a retry continues where it stopped.
+  const imageIdsRef = useRef<string[]>([]);
+
+  useWarnBeforeClose(pending);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (selectedFiles.length === 0) {
+      setError("Select at least one image file.");
+      return;
+    }
+    const fields = new FormData(e.currentTarget);
+    const text = (name: string) => String(fields.get(name) ?? "");
+    if (!text("title").trim()) {
+      setError("Title is required.");
+      return;
+    }
+
+    setPending(true);
+    setError(null);
+    const result = await uploadInParts(
+      selectedFiles,
+      {
+        title: text("title"),
+        description: text("description"),
+        sourceUrl: text("sourceUrl"),
+        sourceType: text("sourceType"),
+        folderId: folderId ?? undefined,
+        tags,
+      },
+      imageIdsRef.current,
+      setSaved,
+    );
+    setPending(false);
+    if ("error" in result) setError(result.error);
+    else router.push(`/artworks/${result.artworkId}`);
+  }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -43,13 +72,14 @@ export default function UploadForm({
       .map((f) => f.name);
     setRejectedFiles(rejected);
     setSelectedFiles(files.filter((f) => ALLOWED_MIME_TYPES.has(f.type)));
+    imageIdsRef.current = [];
+    setSaved(0);
+    setError(null);
   }
-
-  const error = state && "error" in state ? state.error : null;
 
   return (
     <form
-      action={formAction}
+      onSubmit={handleSubmit}
       className="mx-auto flex max-w-3xl flex-col gap-4 lg:grid lg:grid-cols-[3fr_2fr] lg:gap-8"
     >
       <div>
@@ -65,6 +95,7 @@ export default function UploadForm({
             accept="image/jpeg,image/png,image/webp,image/gif"
             multiple
             required
+            disabled={pending}
             onChange={handleFileChange}
             className="hidden"
           />
@@ -171,8 +202,16 @@ export default function UploadForm({
             disabled={pending}
             className="w-full rounded bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {pending ? "Saving…" : "Save artwork"}
+            {pending ? "Uploading…" : "Save artwork"}
           </button>
+          {pending && (
+            <div className="mt-2">
+              <ProgressBar value={saved} max={selectedFiles.length} label="Upload progress" />
+              <p className="mt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                {saved} of {selectedFiles.length} image(s) uploaded
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </form>

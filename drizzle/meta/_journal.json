@@ -15,6 +15,13 @@
       "when": 1784108420170,
       "tag": "0001_thankful_aaron_stack",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798082351809,
+      "tag": "0002_parched_speedball",
+      "breakpoints": true
     }
   ]
 }

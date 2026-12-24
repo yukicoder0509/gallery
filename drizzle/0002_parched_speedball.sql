@@ -1,0 +1,1 @@
+ALTER TABLE "images" ADD COLUMN "uploaded_at" timestamp with time zone DEFAULT now() NOT NULL;

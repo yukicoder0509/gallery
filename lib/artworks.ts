@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "./db";
 import { artworks, artworkTags, folders, images, type Tag } from "./schema";
-import { getArtworkTags } from "./tags";
+import { getArtworkTags, setArtworkTags } from "./tags";
 import { listAllFolders } from "./folders";
 import { computeHiddenFolderIds } from "./folderVisibility";
 
@@ -178,25 +178,56 @@ export async function getArtworkById(id: string): Promise<ArtworkDetail | null> 
   return { ...artwork, images: artworkImages, tags: artworkTagList };
 }
 
-export async function createArtwork(input: {
+/**
+ * Creates an artwork from images that were already uploaded, in one
+ * transaction, so a partially uploaded artwork never becomes visible.
+ * Returns null if any of the images no longer exist.
+ */
+export async function createArtworkFromImages(input: {
   title: string;
   description?: string;
   sourceUrl?: string;
   sourceType?: string;
   folderId?: string;
-}): Promise<{ id: string }> {
-  const [row] = await db
-    .insert(artworks)
-    .values({
-      title: input.title,
-      description: input.description,
-      sourceUrl: input.sourceUrl,
-      sourceType: input.sourceType,
-      folderId: input.folderId ?? null,
-    })
-    .returning({ id: artworks.id });
+  tags: string[];
+  imageIds: string[];
+}): Promise<{ id: string } | null> {
+  const attached = await db
+    .select({ artworkId: images.artworkId })
+    .from(images)
+    .where(inArray(images.id, input.imageIds));
+  if (attached.length !== input.imageIds.length) return null;
 
-  return row;
+  // A retry after the response to a successful call was lost.
+  const existingId = attached[0].artworkId;
+  if (existingId && attached.every((i) => i.artworkId === existingId)) {
+    return { id: existingId };
+  }
+
+  return db.transaction(async (tx) => {
+    const [artwork] = await tx
+      .insert(artworks)
+      .values({
+        title: input.title,
+        description: input.description,
+        sourceUrl: input.sourceUrl,
+        sourceType: input.sourceType,
+        folderId: input.folderId ?? null,
+      })
+      .returning({ id: artworks.id });
+
+    const updated = await tx.execute(sql`
+      update ${images} set artwork_id = ${artwork.id}, page_index = t.ord - 1
+      from unnest(${sql.param(input.imageIds)}::uuid[]) with ordinality as t(id, ord)
+      where ${images.id} = t.id and ${images.artworkId} is null
+    `);
+    if (updated.rowCount !== input.imageIds.length) {
+      throw new Error("Some images are missing or already belong to an artwork");
+    }
+
+    await setArtworkTags(artwork.id, input.tags, tx);
+    return artwork;
+  });
 }
 
 export async function updateArtworkFolder(

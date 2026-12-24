@@ -13,7 +13,7 @@ listArtworks(opts: { folderId?: string; tagId?: number; excludeHidden?: boolean;
 getArtworkById(id: string): Promise<ArtworkDetail | null>
 // includes ordered images (page_index asc) for the detail page.
 
-createArtwork(input: { title: string; description?: string; sourceUrl?: string; sourceType?: string; folderId?: string }): Promise<{ id: string }>
+createArtworkFromImages(input: { title: string; description?: string; sourceUrl?: string; sourceType?: string; folderId?: string; tags: string[]; imageIds: string[] }): Promise<{ id: string } | null>
 
 updateArtworkFolder(id: string, folderId: string | null): Promise<void>
 
@@ -24,7 +24,7 @@ deleteArtwork(id: string): Promise<void>
 ## lib/images.ts
 
 ```ts
-insertImage(input: { artworkId: string; pageIndex: number; data: Buffer; mimeType: string; width: number; height: number; fileSize: number }): Promise<{ id: string }>
+insertImage(input: { data: Buffer; mimeType: string; width: number; height: number; fileSize: number }): Promise<{ id: string }>
 
 generateThumbnail(data: Buffer, mimeType: string): Promise<Buffer>
 // Sharp-based resize, fixed max dimension, same mimeType out.
@@ -51,10 +51,12 @@ deleteFolder(id: string): Promise<void>
 ## actions/upload.ts
 
 ```ts
-uploadArtwork(formData: FormData): Promise<{ artworkId: string } | { error: string }>
-// FormData fields: files (1..n), title, description?, sourceUrl?, sourceType?, folderId?.
-// Validates MIME type (image/jpeg, image/png, image/webp, image/gif only) before touching the DB.
-// Calls createArtwork, then insertImage + generateThumbnail per file with sequential pageIndex.
+uploadImage(formData: FormData): Promise<{ imageId: string } | { error: string }>
+// FormData field: file. Validates MIME type, stores the image + thumbnail with artwork_id = null.
+
+finishUpload(input: { title; description?; sourceUrl?; sourceType?; folderId?; tags: string[]; imageIds: string[] }): Promise<{ artworkId: string } | { error: string; imagesMissing?: true }>
+// Creates the artwork and attaches the images in order (page_index), in one transaction.
+// Also deletes images from uploads abandoned for more than a day.
 ```
 
 ## actions/artwork.ts
