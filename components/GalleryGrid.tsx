@@ -1,23 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import type { ArtworkCard as ArtworkCardData } from "@/lib/artworks";
+import type { ArtworkPage, ArtworkQuery } from "@/lib/artworks";
 import { useShowHiddenFolders } from "@/lib/showHiddenFolders";
-import ArtworkCard from "@/components/ArtworkCard";
+import ArtworkList from "@/components/ArtworkList";
 
 export default function GalleryGrid({
-  allArtworks,
-  visibleArtworks,
+  all,
+  visible,
+  query,
 }: {
   /** Includes artworks in hidden folders; shown when the toggle is on. */
-  allArtworks: ArtworkCardData[];
+  all: ArtworkPage;
   /** Excludes artworks in hidden folders; shown when the toggle is off. */
-  visibleArtworks: ArtworkCardData[];
+  visible: ArtworkPage;
+  query: ArtworkQuery;
 }) {
   const [showHidden] = useShowHiddenFolders();
-  const artworks = showHidden ? allArtworks : visibleArtworks;
+  const firstPage = showHidden ? all : visible;
 
-  if (artworks.length === 0) {
+  if (firstPage.artworks.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center">
         <p className="text-zinc-500 dark:text-zinc-400">Your gallery is empty.</p>
@@ -32,10 +34,6 @@ export default function GalleryGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-      {artworks.map((artwork) => (
-        <ArtworkCard key={artwork.id} artwork={artwork} />
-      ))}
-    </div>
+    <ArtworkList firstPage={firstPage} query={{ ...query, excludeHidden: !showHidden }} />
   );
 }

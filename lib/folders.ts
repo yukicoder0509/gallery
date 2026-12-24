@@ -1,59 +1,22 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "./db";
-import { artworks, folders, images, type Folder } from "./schema";
-import type { ArtworkCard } from "./artworks";
+import { folders, type Folder } from "./schema";
 import { computeHiddenFolderIds } from "./folderVisibility";
 
-export async function listFolderContents(folderId: string | null): Promise<{
-  folder: Folder | null;
-  subfolders: Folder[];
-  artworks: ArtworkCard[];
-}> {
-  const folder = folderId
-    ? (await db.select().from(folders).where(eq(folders.id, folderId)).limit(1))[0] ?? null
-    : null;
-
+export async function getFolderWithSubfolders(
+  folderId: string,
+): Promise<{ folder: Folder | null; subfolders: Folder[] }> {
+  const [folder] = await db
+    .select()
+    .from(folders)
+    .where(eq(folders.id, folderId))
+    .limit(1);
   const subfolders = await db
     .select()
     .from(folders)
-    .where(folderId ? eq(folders.parentId, folderId) : isNull(folders.parentId));
+    .where(eq(folders.parentId, folderId));
 
-  const rows = await db
-    .select({
-      id: artworks.id,
-      title: artworks.title,
-      folderId: artworks.folderId,
-      folderName: folders.name,
-      createdAt: artworks.createdAt,
-    })
-    .from(artworks)
-    .leftJoin(folders, eq(artworks.folderId, folders.id))
-    .where(folderId ? eq(artworks.folderId, folderId) : isNull(artworks.folderId))
-    .orderBy(desc(artworks.createdAt), desc(artworks.id));
-
-  const covers =
-    rows.length > 0
-      ? await db
-          .select({ id: images.id, artworkId: images.artworkId })
-          .from(images)
-          .where(
-            and(
-              eq(images.pageIndex, 0),
-              inArray(
-                images.artworkId,
-                rows.map((r) => r.id),
-              ),
-            ),
-          )
-      : [];
-  const coverByArtwork = new Map(covers.map((c) => [c.artworkId, c.id]));
-
-  const artworkCards: ArtworkCard[] = rows.map((r) => ({
-    ...r,
-    coverImageId: coverByArtwork.get(r.id) ?? null,
-  }));
-
-  return { folder, subfolders, artworks: artworkCards };
+  return { folder: folder ?? null, subfolders };
 }
 
 export async function listAllFolders(): Promise<Folder[]> {

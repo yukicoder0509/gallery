@@ -15,7 +15,7 @@ export default async function TagArtworksPage({
   const tag = await getTag(tagId);
   if (!tag) notFound();
 
-  const [allArtworks, visibleArtworks] = await Promise.all([
+  const [all, visible] = await Promise.all([
     listArtworks({ tagId }),
     listArtworks({ tagId, excludeHidden: true }),
   ]);
@@ -25,12 +25,12 @@ export default async function TagArtworksPage({
       <h1 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
         {tag.name}
       </h1>
-      {allArtworks.length === 0 ? (
+      {all.artworks.length === 0 ? (
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           No artworks have this tag right now.
         </p>
       ) : (
-        <GalleryGrid allArtworks={allArtworks} visibleArtworks={visibleArtworks} />
+        <GalleryGrid all={all} visible={visible} query={{ tagId }} />
       )}
     </div>
   );

@@ -7,7 +7,7 @@ Note: `lib/folders.ts` (folder browsing/nesting queries) has since been added to
 ## lib/artworks.ts
 
 ```ts
-listArtworks(opts: { folderId?: string; limit?: number; cursor?: string }): Promise<ArtworkCard[]>
+listArtworks(opts: { folderId?: string; tagId?: number; excludeHidden?: boolean; cursor?: string }): Promise<{ artworks: ArtworkCard[]; nextCursor: string | null }>
 // folderId omitted -> all artworks (gallery grid). folderId set -> that folder's direct artworks only.
 
 getArtworkById(id: string): Promise<ArtworkDetail | null>
@@ -35,8 +35,7 @@ getImage(id: string, variant: "full" | "thumb"): Promise<{ data: Buffer; mimeTyp
 ## lib/folders.ts
 
 ```ts
-listFolderContents(folderId: string | null): Promise<{ folder: Folder | null; subfolders: Folder[]; artworks: ArtworkCard[] }>
-// folderId null -> root level.
+getFolderWithSubfolders(folderId: string): Promise<{ folder: Folder | null; subfolders: Folder[] }>
 
 getFolderPath(folderId: string): Promise<Folder[]>
 // breadcrumb chain from root to folderId.

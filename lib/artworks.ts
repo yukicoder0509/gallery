@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt, notInArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "./db";
 import { artworks, artworkTags, folders, images, type Tag } from "./schema";
 import { getArtworkTags } from "./tags";
@@ -34,31 +34,29 @@ export type ArtworkDetail = {
   tags: Tag[];
 };
 
-const DEFAULT_LIMIT = 30;
+const PAGE_SIZE = 60;
 
-export async function listArtworks(opts: {
+export type ArtworkQuery = {
   folderId?: string;
   tagId?: number;
-  limit?: number;
-  cursor?: string;
   excludeHidden?: boolean;
-}): Promise<ArtworkCard[]> {
-  const limit = opts.limit ?? DEFAULT_LIMIT;
+};
+
+export type ArtworkPage = {
+  artworks: ArtworkCard[];
+  /** Pass back as `cursor` to get the next page; null when there are no more. */
+  nextCursor: string | null;
+};
+
+/** One page of artworks, newest first. */
+export async function listArtworks(
+  opts: ArtworkQuery & { cursor?: string },
+): Promise<ArtworkPage> {
 
   let cursorClause;
   if (opts.cursor) {
-    const cursorRow = await db
-      .select({ createdAt: artworks.createdAt })
-      .from(artworks)
-      .where(eq(artworks.id, opts.cursor))
-      .limit(1);
-    const cursorCreatedAt = cursorRow[0]?.createdAt;
-    if (cursorCreatedAt) {
-      cursorClause = or(
-        lt(artworks.createdAt, cursorCreatedAt),
-        and(eq(artworks.createdAt, cursorCreatedAt), lt(artworks.id, opts.cursor)),
-      );
-    }
+    const [createdAt, id] = opts.cursor.split("|");
+    cursorClause = sql`(${artworks.createdAt}, ${artworks.id}) < (${createdAt}::timestamptz, ${id}::uuid)`;
   }
 
   let tagArtworkIds: string[] | undefined;
@@ -68,7 +66,7 @@ export async function listArtworks(opts: {
       .from(artworkTags)
       .where(eq(artworkTags.tagId, opts.tagId));
     tagArtworkIds = rows.map((r) => r.artworkId);
-    if (tagArtworkIds.length === 0) return [];
+    if (tagArtworkIds.length === 0) return { artworks: [], nextCursor: null };
   }
 
   // Must happen in the query, not after it: filtering an already-limited page
@@ -91,21 +89,29 @@ export async function listArtworks(opts: {
     visibleClause,
   );
 
-  const rows = await db
+  const found = await db
     .select({
       id: artworks.id,
       title: artworks.title,
       folderId: artworks.folderId,
       folderName: folders.name,
       createdAt: artworks.createdAt,
+      // As text because a JS Date drops Postgres's microseconds, which would
+      // make the cursor skip artworks created within the same millisecond.
+      cursorTime: sql<string>`${artworks.createdAt}::text`,
     })
     .from(artworks)
     .leftJoin(folders, eq(artworks.folderId, folders.id))
     .where(whereClause)
     .orderBy(desc(artworks.createdAt), desc(artworks.id))
-    .limit(limit);
+    .limit(PAGE_SIZE + 1); // the extra row tells us whether there's a next page
 
-  if (rows.length === 0) return [];
+  if (found.length === 0) return { artworks: [], nextCursor: null };
+
+  const rows = found.slice(0, PAGE_SIZE);
+  const last = rows[rows.length - 1];
+  const nextCursor =
+    found.length > PAGE_SIZE ? `${last.cursorTime}|${last.id}` : null;
 
   const covers = await db
     .select({ id: images.id, artworkId: images.artworkId })
@@ -121,10 +127,17 @@ export async function listArtworks(opts: {
     );
   const coverByArtwork = new Map(covers.map((c) => [c.artworkId, c.id]));
 
-  return rows.map((r) => ({
-    ...r,
-    coverImageId: coverByArtwork.get(r.id) ?? null,
-  }));
+  return {
+    artworks: rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      folderId: r.folderId,
+      folderName: r.folderName,
+      createdAt: r.createdAt,
+      coverImageId: coverByArtwork.get(r.id) ?? null,
+    })),
+    nextCursor,
+  };
 }
 
 export async function getArtworkById(id: string): Promise<ArtworkDetail | null> {

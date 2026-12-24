@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Folder } from "@/lib/schema";
-import type { ArtworkCard as ArtworkCardData } from "@/lib/artworks";
-import ArtworkCard from "@/components/ArtworkCard";
+import type { ArtworkPage } from "@/lib/artworks";
+import ArtworkList from "@/components/ArtworkList";
 import {
   createFolderAction,
   deleteFolderAction,
@@ -18,12 +18,12 @@ export default function FolderView({
   folder,
   path,
   subfolders,
-  artworks,
+  firstPage,
 }: {
   folder: Folder;
   path: Folder[];
   subfolders: Folder[];
-  artworks: ArtworkCardData[];
+  firstPage: ArtworkPage;
 }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -63,7 +63,7 @@ export default function FolderView({
   }
 
   async function handleDelete() {
-    const nonEmpty = subfolders.length > 0 || artworks.length > 0;
+    const nonEmpty = subfolders.length > 0 || firstPage.artworks.length > 0;
     const message = nonEmpty
       ? `Delete "${folder.name}"? Subfolders will be deleted too and artworks inside will become unfiled.`
       : `Delete "${folder.name}"?`;
@@ -190,7 +190,7 @@ export default function FolderView({
         </div>
       )}
 
-      {artworks.length === 0 && visibleSubfolders.length === 0 ? (
+      {firstPage.artworks.length === 0 && visibleSubfolders.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <p className="text-zinc-500 dark:text-zinc-400">
             This folder is empty.
@@ -203,11 +203,7 @@ export default function FolderView({
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {artworks.map((artwork) => (
-            <ArtworkCard key={artwork.id} artwork={artwork} />
-          ))}
-        </div>
+        <ArtworkList firstPage={firstPage} query={{ folderId: folder.id }} />
       )}
     </div>
   );
